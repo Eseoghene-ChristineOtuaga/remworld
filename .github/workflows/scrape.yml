@@ -1,0 +1,31 @@
+name: RemWorld Scheduled Scraper
+
+on:
+  schedule:
+    # Runs every 4 hours (UTC)
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run 10-source scraper & Telegram broadcaster
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          GREENHOUSE_COMPANIES: ${{ vars.GREENHOUSE_COMPANIES || 'gitlab,moniepoint,grafanalabs,mozilla,wikimedia,figma,stripe,cloudflare' }}
+        run: python scraper.py

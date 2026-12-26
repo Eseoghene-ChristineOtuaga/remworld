@@ -1,0 +1,2912 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="remWorld — remote and local tech jobs for Africans across ten global, African, and Nigerian boards." />
+  <title>remWorld — remote jobs for Everyone</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Gluten:wght@800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ========================================================================
+       remWorld Design System — Colour / Mono × Light / Dark
+       ======================================================================== */
+    :root {
+      --bg: #ffffff;
+      --fg: #1f1463;
+      --muted: #5a528a;
+      --accent: #ff7a1a;
+      --purple: #6a4cff;
+      --danger: #dc2626;
+      --c0: #ff3d81;
+      --c1: #ff7a1a;
+      --c2: #00a99f;
+      --c3: #6a4cff;
+      --card-tint-0: #fff0e6;
+      --card-tint-1: #e3fbf8;
+      --card-tint-2: #ffeaf2;
+      --card-tint-3: #efecff;
+      --card-tint-4: #fff7d6;
+      --scrim: rgba(31, 20, 99, 0.36);
+      --img-filter: none;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+
+    html[data-mono="true"] {
+      --fg: #000000;
+      --muted: #555555;
+      --accent: #000000;
+      --purple: #111111;
+      --c0: #000000;
+      --c1: #000000;
+      --c2: #000000;
+      --c3: #000000;
+      --card-tint-0: #ffffff;
+      --card-tint-1: #ffffff;
+      --card-tint-2: #ffffff;
+      --card-tint-3: #ffffff;
+      --card-tint-4: #ffffff;
+      --scrim: rgba(0, 0, 0, 0.45);
+      --img-filter: grayscale(1) contrast(1.05);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --fg: #ffffff;
+      --muted: #b0b0be;
+      --card-tint-0: #0d0d12;
+      --card-tint-1: #0d0d12;
+      --card-tint-2: #0d0d12;
+      --card-tint-3: #0d0d12;
+      --card-tint-4: #0d0d12;
+      --scrim: rgba(0, 0, 0, 0.72);
+    }
+
+    html[data-theme="dark"][data-mono="true"] {
+      --accent: #ffffff;
+      --purple: #ffffff;
+      --c0: #ffffff;
+      --c1: #ffffff;
+      --c2: #ffffff;
+      --c3: #ffffff;
+      --card-tint-0: #0a0a0a;
+      --card-tint-1: #0a0a0a;
+      --card-tint-2: #0a0a0a;
+      --card-tint-3: #0a0a0a;
+      --card-tint-4: #0a0a0a;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .page-shell {
+      min-height: 100vh;
+      padding: 26px 5% 80px;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    /* ========================================================================
+       Top Header (rW. + Colour/Mono + Scam Check + Saved Jobs + Light/Dark)
+       ======================================================================== */
+    .site-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 12px;
+      position: relative;
+      z-index: 40;
+    }
+
+    .brand-mark {
+      font: 800 clamp(22px, 4.5vw, 30px)/1 "Gluten", cursive;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .pill-btn {
+      height: 46px;
+      min-width: 46px;
+      border-radius: 24px;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font: 500 15px "Space Grotesk", sans-serif;
+      cursor: pointer;
+      padding: 0 15px;
+      white-space: nowrap;
+      transition: transform 180ms var(--ease-spring), background-color 180ms ease, color 180ms ease;
+    }
+
+    .pill-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.is-active,
+    .pill-btn-solid {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 700;
+    }
+
+    /* ========================================================================
+       Hero Section — Floating Organic Portraits + Bouncing remWorld + Search
+       ======================================================================== */
+    .hero {
+      position: relative;
+      min-height: 510px;
+      padding-top: 8px;
+    }
+
+    .hero-foreground {
+      position: relative;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hero-foreground .search-bar,
+    .hero-foreground .filter-panel {
+      pointer-events: auto;
+    }
+
+    .f {
+      animation: floatIn 1.1s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+      animation-delay: var(--d);
+      translate: calc(var(--mx, 0) * var(--k)) calc(var(--my, 0) * var(--k));
+      transition: translate 0.5s ease-out;
+      cursor: pointer;
+    }
+
+    .f > div {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 48% 52% 44% 56% / 55% 48% 52% 45%;
+      animation: blobBob var(--t) ease-in-out infinite alternate;
+      background: var(--card-tint-0);
+    }
+
+    .f img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      border-radius: inherit;
+      filter: var(--img-filter);
+      transition: scale 0.35s var(--ease-out), filter 0.35s ease;
+    }
+
+    .f:hover img,
+    .f.is-lit img {
+      scale: 1.07;
+      filter: grayscale(0) contrast(1) !important;
+    }
+
+    .hero .f {
+      position: absolute;
+      width: 15%;
+      max-width: 195px;
+      aspect-ratio: 4 / 5;
+      z-index: 2;
+    }
+
+    .hero .f:hover {
+      z-index: 6;
+    }
+
+    .f1 { left: 0; top: 30px; --d: 0.9s; --t: 4s; --k: 22px; --x: -200px; }
+    .f2 { left: 5%; top: 310px; --d: 1.3s; --t: 5s; --k: -14px; --x: -200px; }
+    .f3 { right: 0; top: 20px; --d: 1.1s; --t: 4.6s; --k: -20px; --x: 200px; }
+    .f4 { right: 5%; top: 300px; --d: 1.5s; --t: 3.8s; --k: 16px; --x: 200px; }
+
+    .hero.filters-open .f2,
+    .hero.filters-open .f4 {
+      visibility: hidden;
+    }
+
+    .f5 {
+      width: 150px;
+      height: 150px;
+      --d: 0.4s;
+      --t: 3.5s;
+      --k: 8px;
+      --x: 80px;
+      flex-shrink: 0;
+    }
+
+    .f5 > div {
+      border-radius: 50%;
+      border: 1.5px solid var(--fg);
+      background: #ffffff;
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateX(var(--x)) rotate(25deg) scale(0.4); }
+    }
+
+    @keyframes blobBob {
+      from { transform: translateY(-9px) rotate(-3deg); }
+      to { transform: translateY(11px) rotate(3deg); }
+    }
+
+    @keyframes letterPop {
+      from { opacity: 0; transform: translateY(-90px) rotate(-18deg) scale(0.6); }
+      60% { transform: translateY(10px) rotate(5deg); }
+    }
+
+    .hero-wordmark {
+      margin: 56px 0 0;
+      text-align: center;
+      font: 800 clamp(46px, 11.5vw, 160px) / 1.05 "Gluten", cursive;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .hero-wordmark .l {
+      display: inline-block;
+      animation: letterPop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    }
+
+    .l-c0 { color: var(--c0); }
+    .l-c1 { color: var(--c1); }
+    .l-c2 { color: var(--c2); }
+    .l-c3 { color: var(--c3); }
+
+    .hero-typed {
+      text-align: center;
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 400;
+      min-height: 36px;
+      margin: 12px 0 36px;
+    }
+
+    .typed-cursor {
+      font-weight: 400;
+    }
+
+    /* Pill Search Bar */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      max-width: 720px;
+      margin: 0 auto;
+      border: 2px solid currentColor;
+      border-radius: 40px;
+      padding: 6px 6px 6px 20px;
+      align-items: center;
+      background: var(--bg);
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      font: 400 17px "Space Grotesk", sans-serif;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-submit-btn {
+      height: 50px;
+      padding: 0 26px;
+      border-radius: 26px;
+      border: 0;
+      background: var(--fg);
+      color: var(--bg);
+      font: 700 16px "Space Grotesk", sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 160ms ease, transform 180ms var(--ease-spring);
+    }
+
+    .search-submit-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    /* ========================================================================
+       Expandable Squircle Filter Panel & 6 Uniform Tinted Dropdowns
+       ======================================================================== */
+    .filter-panel {
+      position: relative;
+      z-index: 15;
+      max-width: 880px;
+      margin: 18px auto 0;
+      border: 1.5px solid currentColor;
+      border-radius: 28px;
+      corner-shape: squircle;
+      padding: 24px;
+      background: var(--bg);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 16px;
+    }
+
+    .drop {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .drop-label {
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .drop > button {
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-radius: 22px;
+      corner-shape: squircle;
+      border: 1.5px solid var(--c);
+      background: color-mix(in srgb, var(--c) 16%, transparent);
+      font: 500 15px "Space Grotesk", sans-serif;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .drop > button > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .drop i {
+      color: var(--c);
+      font-style: normal;
+      flex-shrink: 0;
+      transition: transform 180ms ease;
+    }
+
+    .drop.is-open {
+      z-index: 40;
+    }
+
+    .drop.is-open i {
+      transform: rotate(180deg);
+    }
+
+    .menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      min-width: 190px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding: 6px;
+      z-index: 60;
+      border-radius: 24px;
+      corner-shape: squircle;
+      border: 1.5px solid var(--c);
+      background: var(--bg);
+      box-shadow: 0 14px 30px color-mix(in srgb, var(--c) 28%, transparent);
+      display: none;
+    }
+
+    .drop.is-open .menu {
+      display: block;
+    }
+
+    .menu button {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font: 500 14px "Space Grotesk", sans-serif;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .menu button:hover,
+    .menu button:focus-visible {
+      background: color-mix(in srgb, var(--c) 22%, transparent);
+    }
+
+    .menu button[aria-selected="true"] {
+      background: var(--c);
+      color: #111111;
+      font-weight: 700;
+    }
+
+    html[data-mono="true"] .drop {
+      --c: #808080 !important;
+    }
+
+    /* Tinted Removable + Custom Addable Chips */
+    .chips-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 22px;
+      border: 1.5px solid transparent;
+      background: color-mix(in srgb, var(--k2, #6a4cff) 18%, transparent);
+      overflow: hidden;
+    }
+
+    .chip:nth-of-type(4n + 1) { --k2: #ff7a1a; }
+    .chip:nth-of-type(4n + 2) { --k2: #ff3d81; }
+    .chip:nth-of-type(4n + 3) { --k2: #00a99f; }
+
+    html[data-mono="true"] .chip {
+      --k2: #8a8a8a !important;
+    }
+
+    .chip button,
+    .chip input {
+      font: 500 14px "Space Grotesk", sans-serif;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      height: 40px;
+      padding: 0 13px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .chip button + button {
+      padding: 0 12px 0 4px;
+      font-size: 18px;
+    }
+
+    .chip[data-on="true"] {
+      background: var(--k2, #6a4cff);
+      color: #111111;
+      font-weight: 700;
+    }
+
+    .chip.add {
+      border: 1.5px dashed currentColor;
+      background: transparent;
+    }
+
+    .chip.add input {
+      width: 148px;
+      cursor: text;
+    }
+
+    .chip.add input::placeholder {
+      color: var(--muted);
+    }
+
+    .clear-link {
+      height: 40px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: 600 14px "Space Grotesk", sans-serif;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0 8px;
+    }
+
+    /* ========================================================================
+       Fresh Roles Header + Saved Sub-bar + Squircle Job Cards Grid
+       ======================================================================== */
+    .roles-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin: 44px 0 20px;
+    }
+
+    .roles-title {
+      font: 800 clamp(30px, 5vw, 42px) / 1.05 "Gluten", cursive;
+      margin: 0;
+    }
+
+    .roles-meta {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .saved-subbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 20px;
+    }
+
+    .status-chip {
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font: 600 13px "Space Grotesk", sans-serif;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .status-chip.is-active {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .jobs-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 740px) {
+      .jobs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .jobs-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Squircle Job Card (matching Screenshot #1!) */
+    .job-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      overflow: hidden;
+      border: 1.5px solid currentColor;
+      border-radius: 28px;
+      corner-shape: squircle;
+      padding: 22px;
+      background: var(--card-bg, var(--bg));
+      cursor: pointer;
+      transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+
+    .job-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px rgba(31, 20, 99, 0.12);
+    }
+
+    .job-card.is-viewed {
+      opacity: 0.84;
+    }
+
+    .job-card.is-viewed:hover {
+      opacity: 1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-co-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .co-box {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .co-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 7px;
+      background: #ffffff;
+    }
+
+    .co-meta {
+      min-width: 0;
+    }
+
+    .co-name {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .co-source {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bookmark-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 180ms var(--ease-spring), background-color 160ms ease;
+    }
+
+    .bookmark-circle:hover {
+      transform: scale(1.06);
+    }
+
+    .card-title {
+      margin: 0;
+      font: 700 20px / 1.3 "Space Grotesk", sans-serif;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .trust-badge-solid {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--purple);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"][data-mono="true"] .trust-badge-solid {
+      color: #000000;
+    }
+
+    .trust-badge-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .meta-outline-pill {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .card-loc {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 15px;
+      min-width: 0;
+    }
+
+    .card-loc span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+    }
+
+    .card-divider {
+      border: 0;
+      border-top: 1.5px solid currentColor;
+      margin: 20px 0 16px;
+      opacity: 0.75;
+    }
+
+    .card-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-date {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+    }
+
+    .apply-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font: 700 15px "Space Grotesk", sans-serif;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .apply-pill:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .load-more-wrap {
+      margin-top: 28px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .empty-box {
+      max-width: 520px;
+      margin: 28px auto 0;
+      padding: 36px 24px;
+      text-align: center;
+      border: 1.5px solid currentColor;
+      border-radius: 28px;
+      corner-shape: squircle;
+    }
+
+    .empty-actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .skeleton-card {
+      height: 285px;
+      border: 1.5px dashed currentColor;
+      border-radius: 28px;
+      opacity: 0.3;
+      animation: skelPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes skelPulse {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 0.45; }
+    }
+
+    /* ========================================================================
+       Slide-Over Job Detail Drawer (matching Screenshots #2, #3, #4!)
+       ======================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: var(--scrim);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .job-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 130;
+      width: min(540px, 100vw);
+      background: var(--bg);
+      color: var(--fg);
+      border-left: 1.5px solid currentColor;
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.22);
+      transform: translateX(100%);
+      transition: transform 300ms var(--ease-out);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .job-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+    }
+
+    .close-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 20px;
+    }
+
+    .drawer-body {
+      padding: 20px 24px 32px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font: 700 26px / 1.2 "Space Grotesk", sans-serif;
+      overflow-wrap: anywhere;
+    }
+
+    .drawer-desc-box {
+      margin-top: 16px;
+      border: 1.5px solid currentColor;
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .drawer-desc-box p {
+      margin: 0 0 10px;
+    }
+
+    .drawer-desc-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .drawer-section-title {
+      margin: 22px 0 10px;
+      font: 700 17px "Space Grotesk", sans-serif;
+    }
+
+    .trust-meter-track {
+      height: 11px;
+      border: 1.5px solid currentColor;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+
+    .trust-meter-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 320ms var(--ease-out);
+    }
+
+    .plan-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .plan-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .plan-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--fg);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .plan-item.is-done span {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 88px;
+      resize: vertical;
+      border: 1.5px solid currentColor;
+      border-radius: 16px;
+      background: var(--bg);
+      color: inherit;
+      padding: 12px 14px;
+      font: 400 14.5px / 1.5 "Space Grotesk", sans-serif;
+      outline: none;
+    }
+
+    .note-textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .drawer-actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .drawer-copy-preview {
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--fg);
+      overflow-wrap: anywhere;
+    }
+
+    /* ========================================================================
+       Centered Scam & Trust Shield Modal (Screenshot #5 + Full Backend!)
+       ======================================================================== */
+    .scam-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: var(--scrim);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
+    .scam-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scam-modal {
+      width: min(620px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--fg);
+      border: 1.5px solid currentColor;
+      border-radius: 28px;
+      corner-shape: squircle;
+      padding: 26px;
+      transform: translateY(10px) scale(0.98);
+      transition: transform 240ms var(--ease-spring);
+    }
+
+    .scam-backdrop.is-open .scam-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .scam-input {
+      width: 100%;
+      height: 48px;
+      border: 1.5px solid currentColor;
+      border-radius: 24px;
+      background: var(--bg);
+      color: inherit;
+      padding: 0 18px;
+      font: 400 15px "Space Grotesk", sans-serif;
+      outline: none;
+    }
+
+    .scam-input::placeholder {
+      color: var(--muted);
+    }
+
+    .scam-result {
+      margin-top: 18px;
+      border: 1.5px solid currentColor;
+      border-radius: 20px;
+      padding: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .scam-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      width: min(92vw, 420px);
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: var(--fg);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast-undo {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ========================================================================
+       Responsive Breakpoints
+       ======================================================================== */
+    @media (max-width: 900px) {
+      .hero {
+        min-height: 0;
+        text-align: center;
+      }
+      .hero .f {
+        position: static;
+        display: inline-block;
+        width: 22%;
+        margin: 12px 1% 0;
+      }
+      .hero-foreground {
+        text-align: left;
+      }
+      .hero-wordmark {
+        margin-top: 24px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .site-header {
+        gap: 8px;
+      }
+      .header-nav {
+        gap: 6px;
+      }
+      .header-nav .pill-btn {
+        height: 38px;
+        min-width: 38px;
+        padding: 0 11px;
+        font-size: 13px;
+        gap: 5px;
+      }
+      .header-nav .pill-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .site-header {
+        gap: 6px;
+      }
+      .brand-mark {
+        font-size: 21px;
+      }
+      .header-nav {
+        gap: 5px;
+      }
+      .header-nav .pill-btn {
+        height: 34px;
+        min-width: 34px;
+        padding: 0 9px;
+        font-size: 11.5px;
+        gap: 4px;
+      }
+      .header-nav .pill-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+      .header-nav #theme-toggle {
+        padding: 0;
+        width: 34px;
+      }
+      .hide-xs {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page-shell {
+        padding: 18px 4% 64px;
+      }
+      .pill-btn {
+        height: 42px;
+        min-width: 42px;
+        padding: 0 12px;
+        font-size: 13.5px;
+      }
+      .search-bar {
+        padding: 5px 5px 5px 14px;
+        gap: 6px;
+      }
+      .search-bar input {
+        font-size: 15px;
+      }
+      .search-submit-btn {
+        height: 44px;
+        padding: 0 16px;
+        font-size: 14px;
+      }
+      .filter-panel {
+        padding: 16px;
+      }
+      .f5 {
+        width: 92px;
+        height: 92px;
+      }
+      .job-card {
+        padding: 18px;
+      }
+      .drawer-head,
+      .drawer-body {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .scam-modal {
+        padding: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-wordmark .l,
+      .f,
+      .f > div,
+      .typed-cursor {
+        animation: none !important;
+      }
+      .f {
+        translate: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header (API Docs intentionally hidden per user preference) -->
+    <header class="site-header">
+      <button id="brand-home" type="button" class="brand-mark" aria-label="remWorld home">rW.</button>
+      <nav id="header-nav" class="header-nav" aria-label="Primary controls">
+        <button id="colour-toggle" type="button" class="pill-btn">Mono</button>
+        <button id="scam-check-open" type="button" class="pill-btn">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+          <span>Scam<span class="hide-xs"> check</span></span>
+        </button>
+        <button id="saved-view-toggle" type="button" class="pill-btn">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 3h12v18l-6-4-6 4z"></path>
+          </svg>
+          <span id="saved-count-label">Saved<span class="hide-xs"> jobs</span> (0)</span>
+        </button>
+        <button id="theme-toggle" type="button" class="pill-btn" aria-label="Switch between light and dark mode"></button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero with 4 Floating Organic Portraits, Bouncing remWorld, Typing Tagline & Pill Search -->
+      <div id="hero" class="hero">
+        <div class="f f1" aria-hidden="true">
+          <div>
+            <img src="/static/portraits/p1.jpg" alt="" loading="eager" decoding="async" />
+          </div>
+        </div>
+        <div class="f f2" aria-hidden="true">
+          <div>
+            <img src="/static/portraits/p2.jpg" alt="" loading="eager" decoding="async" />
+          </div>
+        </div>
+        <div class="f f3" aria-hidden="true">
+          <div>
+            <img src="/static/portraits/p3.jpg" alt="" loading="eager" decoding="async" />
+          </div>
+        </div>
+        <div class="f f4" aria-hidden="true">
+          <div>
+            <img src="/static/portraits/p4.jpg" alt="" loading="eager" decoding="async" />
+          </div>
+        </div>
+
+        <div class="hero-foreground">
+          <h1 class="hero-wordmark" aria-label="remWorld">
+            <span class="l l-c0" aria-hidden="true" style="animation-delay:0.00s;margin-top:0px;">r</span><span class="l l-c1" aria-hidden="true" style="animation-delay:0.09s;margin-top:16px;">e</span><span class="l l-c2" aria-hidden="true" style="animation-delay:0.18s;margin-top:4px;">m</span><span class="l l-c3" aria-hidden="true" style="animation-delay:0.27s;margin-top:0px;">W</span><span class="l l-c0" aria-hidden="true" style="animation-delay:0.36s;margin-top:14px;">o</span><span class="l l-c1" aria-hidden="true" style="animation-delay:0.45s;margin-top:2px;">r</span><span class="l l-c2" aria-hidden="true" style="animation-delay:0.54s;margin-top:18px;">l</span><span class="l l-c3" aria-hidden="true" style="animation-delay:0.63s;margin-top:6px;">d</span>
+          </h1>
+
+          <p class="hero-typed" aria-label="remote jobs for Everyone">
+            <span id="typed-text"></span><span class="typed-cursor" aria-hidden="true">|</span>
+          </p>
+
+          <!-- Pill Search Bar -->
+          <form id="search-form" class="search-bar" role="search">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink:0;">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M16 16l5 5"></path>
+            </svg>
+            <input
+              id="filter-q"
+              type="search"
+              aria-label="Search remote jobs"
+              placeholder="Job title, skill or company"
+              autocomplete="off"
+            />
+            <button
+              id="toggle-filters"
+              type="button"
+              class="pill-btn"
+              aria-label="Filters"
+              aria-expanded="false"
+              style="padding:0;"
+            >
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path>
+                <circle cx="15" cy="7" r="2"></circle>
+                <circle cx="9" cy="17" r="2"></circle>
+              </svg>
+            </button>
+            <button type="submit" class="search-submit-btn">Search jobs</button>
+          </form>
+
+          <!-- Hidden backing selects to preserve exact API/test IDs -->
+          <select id="filter-location" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+          <select id="filter-source" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+
+          <!-- Expandable Squircle Filter Panel (6 Uniform Tinted Dropdowns + Chips) -->
+          <section id="filter-panel" class="filter-panel hidden" aria-label="Filters">
+            <div id="filter-grid" class="filter-grid"></div>
+            <div id="chips-row" class="chips-row"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Fresh Roles Header + 5th Floating Circular Portrait -->
+      <div class="roles-head">
+        <div>
+          <h2 id="roles-heading" class="roles-title">Fresh roles</h2>
+          <p id="roles-meta" class="roles-meta">Loading live roles across 10 boards...</p>
+        </div>
+        <div class="f f5" aria-hidden="true">
+          <div>
+            <img src="/static/portraits/p5.jpg" alt="" loading="lazy" decoding="async" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved View Sub-bar -->
+      <div id="saved-subbar" class="saved-subbar hidden" role="group" aria-label="Filter saved roles by status">
+        <button type="button" class="status-chip is-active" data-track-filter="all">All tracked</button>
+        <button type="button" class="status-chip" data-track-filter="saved">Saved</button>
+        <button type="button" class="status-chip" data-track-filter="applied">Applied</button>
+        <button type="button" class="status-chip" data-track-filter="interview">Interview</button>
+        <button type="button" class="status-chip" data-track-filter="offer">Offer</button>
+        <p style="flex-basis:100%; margin:6px 0 0; font-size:13px; color:var(--muted);">
+          Saved locally on this device only (no login needed). Clearing browser data or switching devices will reset your saved jobs &amp; notes.
+        </p>
+      </div>
+
+      <!-- Squircle Job Cards Grid -->
+      <section id="jobs-grid" class="jobs-grid" aria-live="polite"></section>
+
+      <div id="load-more-wrap" class="load-more-wrap hidden">
+        <button id="load-more-btn" type="button" class="pill-btn">Show more roles</button>
+      </div>
+
+      <div id="empty-box" class="empty-box hidden">
+        <h3 id="empty-title" style="margin:0; font-size:20px;">No matching roles</h3>
+        <p id="empty-sub" style="margin:8px 0 0; font-size:15px; color:var(--muted);">
+          Try clearing a filter or broadening your search.
+        </p>
+        <div class="empty-actions">
+          <button id="empty-recover" type="button" class="pill-btn pill-btn-solid hidden">Show global roles</button>
+          <button id="empty-reset" type="button" class="pill-btn">Clear all filters</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slide-Over Job Detail Drawer (Matches Screenshots #2, #3, #4) -->
+  <div id="drawer-backdrop" class="backdrop" aria-hidden="true"></div>
+  <aside id="job-drawer" class="job-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div class="card-co-group">
+        <span id="drawer-avatar" class="co-box" aria-hidden="true">R</span>
+        <div class="co-meta">
+          <div id="drawer-company" class="co-name">Company</div>
+          <div id="drawer-source" class="co-source">Platform</div>
+        </div>
+      </div>
+      <button id="drawer-close" type="button" class="close-circle" aria-label="Close job details">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <h2 id="drawer-title" class="drawer-title">Role Title</h2>
+      <div id="drawer-badges" class="badge-row"></div>
+
+      <div class="card-loc">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="flex-shrink:0;">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+        <span id="drawer-location">Location</span>
+      </div>
+
+      <div class="card-date" style="margin-top:8px;">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span id="drawer-date">Recently posted</span>
+      </div>
+
+      <div id="drawer-summary" class="drawer-desc-box"></div>
+      <div id="drawer-tags" class="card-tags"></div>
+
+      <h3 class="drawer-section-title">Why this score</h3>
+      <div class="trust-meter-track">
+        <div id="drawer-trust-fill" class="trust-meter-fill" style="width:85%;"></div>
+      </div>
+      <p id="drawer-trust-why" style="margin:0; font-size:14.5px; line-height:1.55;"></p>
+
+      <h3 class="drawer-section-title">Application tracker</h3>
+      <div id="drawer-tracker-row" style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="status-chip" data-set-status="saved">Saved</button>
+        <button type="button" class="status-chip" data-set-status="applied">Applied</button>
+        <button type="button" class="status-chip" data-set-status="interview">Interview</button>
+        <button type="button" class="status-chip" data-set-status="offer">Offer</button>
+        <button type="button" class="status-chip" data-set-status="">Remove</button>
+      </div>
+
+      <h3 class="drawer-section-title">Your plan to stand out</h3>
+      <ul id="drawer-plan" class="plan-list"></ul>
+
+      <h3 class="drawer-section-title">Private note</h3>
+      <textarea
+        id="drawer-notes"
+        class="note-textarea"
+        placeholder="Referral name, salary expectation or follow-up date"
+      ></textarea>
+      <p style="margin:6px 0 0; font-size:12.5px; color:var(--muted);">
+        Stored privately on this device only (no account required). Clearing browser data will clear saved jobs &amp; notes.
+      </p>
+
+      <div class="drawer-actions">
+        <a id="drawer-apply" href="#" target="_blank" rel="noopener noreferrer" class="apply-pill">
+          Apply now &#8599;
+        </a>
+        <button id="drawer-dm" type="button" class="apply-pill">Copy intro DM</button>
+        <button id="drawer-details" type="button" class="apply-pill">Copy job details</button>
+      </div>
+      <p id="drawer-copy-preview" class="drawer-copy-preview hidden"></p>
+    </div>
+  </aside>
+
+  <!-- Centered Scam & Trust Shield Modal (Screenshot #5 + Full /api/check-job Backend) -->
+  <div id="scam-backdrop" class="scam-backdrop" aria-hidden="true">
+    <div id="scam-modal" class="scam-modal" role="dialog" aria-modal="true" aria-labelledby="scam-modal-title">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2 id="scam-modal-title" style="margin:0; font:700 24px 'Space Grotesk',sans-serif;">Scam &amp; Trust Shield</h2>
+          <p style="margin:6px 0 0; font-size:15px;">
+            Paste any job link or recruiter message to scan for fake-job red flags.
+          </p>
+        </div>
+        <button id="scam-close" type="button" class="close-circle" aria-label="Close scam check">&times;</button>
+      </div>
+
+      <form id="scam-form" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <label for="scam-url" style="display:block; font-size:14px; font-weight:500; margin-bottom:6px;">Job link (URL)</label>
+          <input
+            id="scam-url"
+            type="url"
+            class="scam-input"
+            placeholder="https://"
+            autocomplete="off"
+          />
+        </div>
+        <div>
+          <label for="scam-text" style="display:block; font-size:14px; font-weight:500; margin-bottom:6px;">Or paste job description or recruiter message</label>
+          <textarea
+            id="scam-text"
+            class="note-textarea"
+            style="min-height:110px;"
+            placeholder="Paste the job description, WhatsApp/Telegram message, or email..."
+          ></textarea>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button id="scam-submit" type="submit" class="pill-btn pill-btn-solid">Scan listing</button>
+          <button id="scam-clear" type="button" class="pill-btn">Clear</button>
+        </div>
+      </form>
+
+      <div id="scam-result" class="scam-result hidden" aria-live="polite"></div>
+
+      <p style="margin:14px 0 0; font-size:13px; color:var(--muted);">
+        Checks domain safety, red-flag patterns, and language similarity. Always verify employers before sharing sensitive documents.
+      </p>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    /* ========================================================================
+       1. Theme (Light/Dark) & Palette (Colour/Mono) + Parallax + Typing Effect
+       ======================================================================== */
+    const htmlEl = document.documentElement;
+    const themeBtn = document.getElementById("theme-toggle");
+    const colourBtn = document.getElementById("colour-toggle");
+
+    const SUN_SVG = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path></svg>';
+    const MOON_SVG = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"></path></svg>';
+
+    function applyTheme(theme) {
+      htmlEl.dataset.theme = theme;
+      themeBtn.innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
+      try { localStorage.setItem("remworld-theme", theme); } catch (_) {}
+    }
+
+    function applyColourMode(isMono) {
+      if (isMono) {
+        htmlEl.setAttribute("data-mono", "true");
+        colourBtn.textContent = "Colour";
+      } else {
+        htmlEl.removeAttribute("data-mono");
+        colourBtn.textContent = "Mono";
+      }
+      try { localStorage.setItem("remworld-mono", isMono ? "1" : "0"); } catch (_) {}
+    }
+
+    (function initAppearance() {
+      let savedTheme = "light";
+      let savedMono = false;
+      try {
+        savedTheme = localStorage.getItem("remworld-theme") === "dark" ? "dark" : "light";
+        savedMono = localStorage.getItem("remworld-mono") === "1";
+      } catch (_) {}
+      applyTheme(savedTheme);
+      applyColourMode(savedMono);
+    })();
+
+    themeBtn.addEventListener("click", () => {
+      applyTheme(htmlEl.dataset.theme === "dark" ? "light" : "dark");
+    });
+
+    colourBtn.addEventListener("click", () => {
+      applyColourMode(htmlEl.getAttribute("data-mono") !== "true");
+    });
+
+    /* Subtle Mouse Parallax scoped ONLY to hero + f5 (never invalidates whole DOM) */
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const heroNode = document.getElementById("hero");
+      const f5Node = document.querySelector(".f5");
+      let rafPending = false;
+      let lastX = 0;
+      let lastY = 0;
+      window.addEventListener("pointermove", (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          const mx = (lastX / window.innerWidth - 0.5).toFixed(3);
+          const my = (lastY / window.innerHeight - 0.5).toFixed(3);
+          if (heroNode) {
+            heroNode.style.setProperty("--mx", mx);
+            heroNode.style.setProperty("--my", my);
+          }
+          if (f5Node) {
+            f5Node.style.setProperty("--mx", mx);
+            f5Node.style.setProperty("--my", my);
+          }
+        });
+      }, { passive: true });
+    }
+
+    /* Smooth rAF Typing Animation: "remote jobs for Everyone" */
+    (function initTyping() {
+      const target = document.getElementById("typed-text");
+      const phrase = "remote jobs for Everyone";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        target.textContent = phrase;
+        return;
+      }
+      const startDelay = 1000;
+      const msPerChar = 80;
+      let startTs = 0;
+      let lastCount = 0;
+      function step(ts) {
+        if (!startTs) startTs = ts;
+        const elapsed = ts - startTs;
+        if (elapsed >= startDelay) {
+          const count = Math.min(phrase.length, Math.floor((elapsed - startDelay) / msPerChar) + 1);
+          if (count !== lastCount) {
+            lastCount = count;
+            target.textContent = phrase.slice(0, count);
+          }
+          if (count >= phrase.length) return;
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    })();
+
+    /* ========================================================================
+       2. Safe Escaping, Dates, Favicons & Local Persistence (Zero Login)
+       ======================================================================== */
+    const ESCAPE_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ESCAPE_MAP[ch]);
+    }
+
+    function safeExternalUrl(rawUrl) {
+      try {
+        const parsed = new URL(String(rawUrl || ""), window.location.origin);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+      } catch (_) {}
+      return "#";
+    }
+
+    function formatRelativeDate(isoString) {
+      if (!isoString) return "Recently posted";
+      const parsed = Date.parse(isoString);
+      if (Number.isNaN(parsed)) return "Recently posted";
+      const diffMs = Date.now() - parsed;
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+      if (diffMs < 0 || diffHours < 1) return "Just now";
+      if (diffHours < 24) return diffHours === 1 ? "1 hour ago" : `${diffHours} hours ago`;
+      if (diffDays === 1) return "1 day ago";
+      if (diffDays < 7) return `${diffDays} days ago`;
+      const weeks = Math.floor(diffDays / 7);
+      if (weeks < 5) return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+      const months = Math.floor(diffDays / 30);
+      return months === 1 ? "1 month ago" : `${months} months ago`;
+    }
+
+    const AGGREGATOR_HOSTS = new Set([
+      "remoteok.com", "jobicy.com", "opentrain.ai", "www.opentrain.ai",
+      "boards.greenhouse.io", "job-boards.greenhouse.io", "www.myjobmag.com",
+      "www.jobberman.com", "www.jobberman.com.gh", "www.brightermonday.co.ke",
+      "remotive.com", "globaljoblist.com", "www.hotnigerianjobs.com",
+    ]);
+
+    function getCompanyFaviconUrl(rawUrl) {
+      try {
+        const parsed = new URL(String(rawUrl || ""));
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+        const host = parsed.hostname.toLowerCase();
+        if (!host || AGGREGATOR_HOSTS.has(host)) return "";
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+      } catch (_) {
+        return "";
+      }
+    }
+
+    const TRACKER_KEY = "remworld-tracked-jobs";
+    const NOTES_KEY = "remworld-job-notes";
+    const PLAN_KEY = "remworld-job-plans";
+    const VIEWED_KEY = "remworld-viewed-jobs";
+    const CUSTOM_TAGS_KEY = "remworld-custom-tags";
+    const AFRICA_ONLY_KEY = "remworld-africa-only";
+
+    function loadJson(key, fallback) {
+      try {
+        const val = JSON.parse(localStorage.getItem(key) || "null");
+        return val ?? fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    let trackedJobs = loadJson(TRACKER_KEY, {});
+    let jobNotes = loadJson(NOTES_KEY, {});
+    let jobPlans = loadJson(PLAN_KEY, {});
+    let viewedJobs = new Set(Array.isArray(loadJson(VIEWED_KEY, [])) ? loadJson(VIEWED_KEY, []).slice(-400) : []);
+    let customTags = Array.isArray(loadJson(CUSTOM_TAGS_KEY, [])) ? loadJson(CUSTOM_TAGS_KEY, []) : [];
+
+    function persistTracker() {
+      try { localStorage.setItem(TRACKER_KEY, JSON.stringify(trackedJobs)); } catch (_) {}
+      updateSavedButtonCount();
+    }
+
+    function setJobStatus(job, status) {
+      if (!job || !job.job_id) return;
+      if (!status) {
+        delete trackedJobs[job.job_id];
+      } else {
+        trackedJobs[job.job_id] = { status, job };
+      }
+      persistTracker();
+    }
+
+    function getJobStatus(jobId) {
+      const raw = trackedJobs[jobId]?.status || "";
+      return raw === "interviewing" ? "interview" : raw;
+    }
+
+    function markJobViewed(jobId) {
+      if (!jobId || viewedJobs.has(jobId)) return;
+      viewedJobs.add(jobId);
+      try { localStorage.setItem(VIEWED_KEY, JSON.stringify(Array.from(viewedJobs).slice(-400))); } catch (_) {}
+      const card = grid.querySelector(`.job-card[data-job-id="${CSS.escape(jobId)}"]`);
+      if (card) card.classList.add("is-viewed");
+    }
+
+    const toastStack = document.getElementById("toast-stack");
+    function showToast(message, opts = {}) {
+      const el = document.createElement("div");
+      el.className = "toast-item";
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      if (opts.onUndo) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toast-undo";
+        btn.textContent = opts.undoLabel || "Undo";
+        btn.addEventListener("click", () => { opts.onUndo(); el.remove(); });
+        el.appendChild(btn);
+      }
+      toastStack.innerHTML = "";
+      toastStack.appendChild(el);
+      setTimeout(() => { if (el.isConnected) el.remove(); }, opts.duration || 3600);
+    }
+
+    /* ========================================================================
+       3. Filter Definitions (6 Uniform Tinted Dropdowns + Chips)
+       ======================================================================== */
+    const SOURCE_NAMES = {
+      remoteok: "Remote OK",
+      jobicy: "Jobicy",
+      opentrain: "OpenTrain AI",
+      greenhouse: "Greenhouse",
+      myjobmag: "MyJobMag Nigeria",
+      jobberman: "Jobberman (NG/GH)",
+      brightermonday: "BrighterMonday Kenya",
+      remotive: "Remotive",
+      globaljoblist: "GlobalJobList",
+      hotnigerianjobs: "HotNigerianJobs",
+    };
+
+    const DROPDOWN_CONFIG = [
+      {
+        key: "role", label: "Role", tint: "#ff7a1a",
+        options: [
+          { label: "All roles", value: "" },
+          { label: "Python", value: "Python" },
+          { label: "Backend", value: "Backend" },
+          { label: "Frontend", value: "Frontend" },
+          { label: "Developer", value: "Developer" },
+          { label: "Engineer", value: "Engineer" },
+          { label: "Data", value: "Data" },
+          { label: "AI", value: "AI" },
+          { label: "Cloud", value: "Cloud" },
+          { label: "Security", value: "Security" },
+          { label: "Analyst", value: "Analyst" },
+        ],
+      },
+      {
+        key: "level", label: "Level", tint: "#ff3d81",
+        options: [
+          { label: "All levels", value: "" },
+          { label: "Entry level", value: "entry" },
+          { label: "Junior", value: "junior" },
+          { label: "Graduate", value: "graduate" },
+          { label: "Intern", value: "intern" },
+          { label: "Mid level", value: "mid" },
+          { label: "Senior", value: "senior" },
+        ],
+      },
+      {
+        key: "posted", label: "Posted", tint: "#00a99f",
+        options: [
+          { label: "Any time", value: "" },
+          { label: "Last 24 hours", value: "24" },
+          { label: "Last 3 days", value: "72" },
+          { label: "Last week", value: "168" },
+        ],
+      },
+      {
+        key: "location", label: "Location", tint: "#6a4cff",
+        options: [
+          { label: "All locations", value: "" },
+          { label: "Remote (Work From Home)", value: "Remote" },
+          { label: "Worldwide", value: "Worldwide" },
+          { label: "Africa", value: "Africa" },
+          { label: "Nigeria", value: "Nigeria" },
+          { label: "Lagos, Nigeria", value: "Lagos" },
+          { label: "Abuja, Nigeria", value: "Abuja" },
+          { label: "Kenya", value: "Kenya" },
+          { label: "Nairobi, Kenya", value: "Nairobi" },
+          { label: "EMEA", value: "EMEA" },
+          { label: "Europe", value: "Europe" },
+          { label: "London, UK", value: "London" },
+          { label: "United States", value: "US" },
+          { label: "Canada", value: "Canada" },
+        ],
+      },
+      {
+        key: "source", label: "Platform", tint: "#2f7bff",
+        options: [
+          { label: "All platforms", value: "" },
+          { label: "Jobberman (NG/GH)", value: "jobberman" },
+          { label: "BrighterMonday Kenya", value: "brightermonday" },
+          { label: "MyJobMag Nigeria", value: "myjobmag" },
+          { label: "HotNigerianJobs", value: "hotnigerianjobs" },
+          { label: "GlobalJobList", value: "globaljoblist" },
+          { label: "Remotive", value: "remotive" },
+          { label: "Remote OK", value: "remoteok" },
+          { label: "Jobicy", value: "jobicy" },
+          { label: "OpenTrain AI", value: "opentrain" },
+          { label: "Greenhouse", value: "greenhouse" },
+        ],
+      },
+      {
+        key: "sort", label: "Sort by", tint: "#e0a100",
+        options: [
+          { label: "Newest first", value: "newest" },
+          { label: "Salary first", value: "salary" },
+          { label: "Africa local first", value: "africa" },
+        ],
+      },
+    ];
+
+    const DEFAULT_CHIPS = [
+      { id: "nigeria", name: "Nigeria only" },
+      { id: "worldwide", name: "Remote worldwide" },
+      { id: "junior", name: "Junior and intern" },
+      { id: "salary", name: "Salary shown" },
+      { id: "recent48", name: "Last 48 hours" },
+      { id: "aidata", name: "AI and data" },
+    ];
+
+    const PAGE_SIZE = 24;
+
+    const filterState = {
+      role: "",
+      level: "",
+      posted: "",
+      location: "",
+      source: "",
+      sort: "newest",
+      africaOnly: true,
+      activeChips: new Set(),
+      hiddenDefaultChips: new Set(),
+    };
+
+    try {
+      filterState.africaOnly = localStorage.getItem(AFRICA_ONLY_KEY) !== "false";
+    } catch (_) {}
+
+    let rawFetchedJobs = [];
+    let currentJobs = [];
+    let jobsById = new Map();
+    let renderedCount = 0;
+    let savedViewActive = false;
+    let savedStatusFilter = "all";
+    let activeDrawerJob = null;
+    let pendingRecoveryJobs = null;
+    let activeController = null;
+    let debounceTimer = null;
+
+    /* DOM References */
+    const heroEl = document.getElementById("hero");
+    const brandHomeBtn = document.getElementById("brand-home");
+    const searchForm = document.getElementById("search-form");
+    const qInput = document.getElementById("filter-q");
+    const locSelect = document.getElementById("filter-location");
+    const sourceSelect = document.getElementById("filter-source");
+    const toggleFiltersBtn = document.getElementById("toggle-filters");
+    const filterPanel = document.getElementById("filter-panel");
+    const filterGrid = document.getElementById("filter-grid");
+    const chipsRow = document.getElementById("chips-row");
+
+    const rolesHeading = document.getElementById("roles-heading");
+    const rolesMeta = document.getElementById("roles-meta");
+    const savedViewBtn = document.getElementById("saved-view-toggle");
+    const savedCountLabel = document.getElementById("saved-count-label");
+    const savedSubbar = document.getElementById("saved-subbar");
+
+    const grid = document.getElementById("jobs-grid");
+    const loadMoreWrap = document.getElementById("load-more-wrap");
+    const loadMoreBtn = document.getElementById("load-more-btn");
+    const emptyBox = document.getElementById("empty-box");
+    const emptyTitle = document.getElementById("empty-title");
+    const emptySub = document.getElementById("empty-sub");
+    const emptyRecoverBtn = document.getElementById("empty-recover");
+    const emptyResetBtn = document.getElementById("empty-reset");
+
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    const jobDrawer = document.getElementById("job-drawer");
+    const drawerClose = document.getElementById("drawer-close");
+    const drawerAvatar = document.getElementById("drawer-avatar");
+    const drawerCompany = document.getElementById("drawer-company");
+    const drawerSource = document.getElementById("drawer-source");
+    const drawerTitle = document.getElementById("drawer-title");
+    const drawerBadges = document.getElementById("drawer-badges");
+    const drawerLocation = document.getElementById("drawer-location");
+    const drawerDate = document.getElementById("drawer-date");
+    const drawerSummary = document.getElementById("drawer-summary");
+    const drawerTags = document.getElementById("drawer-tags");
+    const drawerTrustFill = document.getElementById("drawer-trust-fill");
+    const drawerTrustWhy = document.getElementById("drawer-trust-why");
+    const drawerPlan = document.getElementById("drawer-plan");
+    const drawerNotes = document.getElementById("drawer-notes");
+    const drawerApply = document.getElementById("drawer-apply");
+    const drawerDm = document.getElementById("drawer-dm");
+    const drawerDetails = document.getElementById("drawer-details");
+    const drawerCopyPreview = document.getElementById("drawer-copy-preview");
+    const drawerStatusBtns = Array.from(document.querySelectorAll("[data-set-status]"));
+
+    const scamOpenBtn = document.getElementById("scam-check-open");
+    const scamBackdrop = document.getElementById("scam-backdrop");
+    const scamCloseBtn = document.getElementById("scam-close");
+    const scamForm = document.getElementById("scam-form");
+    const scamUrlInput = document.getElementById("scam-url");
+    const scamTextInput = document.getElementById("scam-text");
+    const scamSubmitBtn = document.getElementById("scam-submit");
+    const scamClearBtn = document.getElementById("scam-clear");
+    const scamResultEl = document.getElementById("scam-result");
+
+    /* Populate hidden selects for API/test parity */
+    function populateHiddenSelects() {
+      const locCfg = DROPDOWN_CONFIG.find((d) => d.key === "location");
+      const srcCfg = DROPDOWN_CONFIG.find((d) => d.key === "source");
+      locSelect.innerHTML = locCfg.options.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join("");
+      sourceSelect.innerHTML = srcCfg.options.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join("");
+    }
+
+    function updateSavedButtonCount() {
+      const n = Object.keys(trackedJobs).length;
+      savedCountLabel.innerHTML = `Saved<span class="hide-xs"> jobs</span> (${n})`;
+      savedViewBtn.classList.toggle("is-active", savedViewActive);
+    }
+
+    /* ========================================================================
+       4. Render 6 Uniform Custom Tinted Dropdowns & Chips
+       ======================================================================== */
+    function closeAllDrops() {
+      filterGrid.querySelectorAll(".drop.is-open").forEach((el) => {
+        el.classList.remove("is-open");
+        const btn = el.querySelector(":scope > button");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function renderDropdowns() {
+      filterGrid.innerHTML = DROPDOWN_CONFIG.map((cfg) => {
+        const current = filterState[cfg.key] || "";
+        const found = cfg.options.find((o) => o.value === current) || cfg.options[0];
+        const menuBtns = cfg.options
+          .map((opt) => {
+            const sel = opt.value === current ? "true" : "false";
+            return `<button type="button" role="option" aria-selected="${sel}" data-drop-key="${cfg.key}" data-drop-val="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</button>`;
+          })
+          .join("");
+        return `
+          <div class="drop" data-drop-wrap="${cfg.key}" style="--c:${cfg.tint};">
+            <span class="drop-label">${escapeHtml(cfg.label)}</span>
+            <button type="button" aria-haspopup="listbox" aria-expanded="false" data-drop-trigger="${cfg.key}">
+              <span>${escapeHtml(found.label)}</span>
+              <i aria-hidden="true">&#9662;</i>
+            </button>
+            <div class="menu" role="listbox" aria-label="${escapeHtml(cfg.label)}">${menuBtns}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    filterGrid.addEventListener("click", (e) => {
+      const trigger = e.target.closest("[data-drop-trigger]");
+      if (trigger) {
+        e.stopPropagation();
+        const wrap = trigger.closest(".drop");
+        const wasOpen = wrap.classList.contains("is-open");
+        closeAllDrops();
+        if (!wasOpen) {
+          wrap.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+        return;
+      }
+
+      const opt = e.target.closest("[data-drop-key]");
+      if (opt) {
+        const key = opt.dataset.dropKey;
+        const val = opt.dataset.dropVal || "";
+        filterState[key] = val;
+        if (key === "location") locSelect.value = val;
+        if (key === "source") sourceSelect.value = val;
+        closeAllDrops();
+        renderDropdowns();
+        if (key === "location" || key === "source") {
+          refreshCurrentView();
+        } else {
+          renderCurrentClientView();
+        }
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!filterGrid.contains(e.target)) closeAllDrops();
+    });
+
+    function renderChips() {
+      const visibleDefaults = DEFAULT_CHIPS.filter((c) => !filterState.hiddenDefaultChips.has(c.id));
+      const allChips = [
+        ...visibleDefaults.map((c) => ({ id: c.id, name: c.name, isDefault: true })),
+        ...customTags.map((t) => ({ id: `custom:${t}`, name: t, isDefault: false })),
+      ];
+
+      const africaChipHtml = `
+        <span class="chip" data-on="${filterState.africaOnly ? "true" : "false"}" style="--k2:#6a4cff;">
+          <button type="button" id="chip-africa-only" aria-pressed="${filterState.africaOnly ? "true" : "false"}">Africa-Friendly only</button>
+        </span>
+      `;
+
+      const chipsHtml = allChips.map((c) => {
+        const on = filterState.activeChips.has(c.id);
+        return `
+          <span class="chip" data-on="${on ? "true" : "false"}">
+            <button type="button" data-chip-toggle="${escapeHtml(c.id)}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(c.name)}</button>
+            <button type="button" data-chip-del="${escapeHtml(c.id)}" aria-label="Remove ${escapeHtml(c.name)}">&times;</button>
+          </span>
+        `;
+      }).join("");
+
+      chipsRow.innerHTML = `
+        ${africaChipHtml}
+        ${chipsHtml}
+        <span class="chip add">
+          <input id="custom-tag-input" type="text" aria-label="Your own tag" placeholder="Add your own tag" maxlength="30" />
+          <button type="button" id="custom-tag-add" aria-label="Add tag">+</button>
+        </span>
+        <button type="button" id="clear-all-btn" class="clear-link">Clear all</button>
+      `;
+    }
+
+    function addCustomTag() {
+      const input = document.getElementById("custom-tag-input");
+      if (!input) return;
+      const raw = input.value.trim().slice(0, 30);
+      if (!raw) return;
+      if (!customTags.some((t) => t.toLowerCase() === raw.toLowerCase())) {
+        customTags.push(raw);
+        try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(customTags)); } catch (_) {}
+      }
+      const exact = customTags.find((t) => t.toLowerCase() === raw.toLowerCase()) || raw;
+      filterState.activeChips.add(`custom:${exact}`);
+      renderChips();
+      renderCurrentClientView();
+    }
+
+    chipsRow.addEventListener("click", (e) => {
+      if (e.target.closest("#chip-africa-only")) {
+        filterState.africaOnly = !filterState.africaOnly;
+        try { localStorage.setItem(AFRICA_ONLY_KEY, String(filterState.africaOnly)); } catch (_) {}
+        renderChips();
+        refreshCurrentView();
+        return;
+      }
+      if (e.target.closest("#custom-tag-add")) {
+        addCustomTag();
+        return;
+      }
+      if (e.target.closest("#clear-all-btn")) {
+        resetAllFilters();
+        return;
+      }
+      const toggleBtn = e.target.closest("[data-chip-toggle]");
+      if (toggleBtn) {
+        const id = toggleBtn.dataset.chipToggle;
+        if (filterState.activeChips.has(id)) filterState.activeChips.delete(id);
+        else filterState.activeChips.add(id);
+        renderChips();
+        renderCurrentClientView();
+        return;
+      }
+      const delBtn = e.target.closest("[data-chip-del]");
+      if (delBtn) {
+        const id = delBtn.dataset.chipDel;
+        filterState.activeChips.delete(id);
+        if (id.startsWith("custom:")) {
+          const name = id.slice(7);
+          customTags = customTags.filter((t) => t !== name);
+          try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(customTags)); } catch (_) {}
+        } else {
+          filterState.hiddenDefaultChips.add(id);
+        }
+        renderChips();
+        renderCurrentClientView();
+      }
+    });
+
+    chipsRow.addEventListener("keydown", (e) => {
+      if (e.target && e.target.id === "custom-tag-input" && e.key === "Enter") {
+        e.preventDefault();
+        addCustomTag();
+      }
+    });
+
+    toggleFiltersBtn.addEventListener("click", () => {
+      const isOpen = filterPanel.classList.toggle("hidden") === false;
+      heroEl.classList.toggle("filters-open", isOpen);
+      toggleFiltersBtn.setAttribute("aria-expanded", String(isOpen));
+      toggleFiltersBtn.classList.toggle("is-active", isOpen);
+    });
+
+    /* ========================================================================
+       5. Filtering, Sorting & Live /api/jobs Fetching
+       ======================================================================== */
+    function applyClientFiltersAndSort(jobs) {
+      const nowMs = Date.now();
+      let list = jobs;
+
+      if (filterState.role) {
+        const rx = new RegExp(`\\b${filterState.role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+        list = list.filter((j) => rx.test(`${j.title || ""} ${j.tags || ""}`));
+      }
+
+      if (filterState.level) {
+        const lvlMap = {
+          entry: /\b(?:entry[\s-]?level|graduate|junior|intern|trainee)\b/i,
+          junior: /\b(?:junior|jr\.?|associate)\b/i,
+          graduate: /\b(?:graduate|grad|trainee)\b/i,
+          intern: /\b(?:intern|internship)\b/i,
+          mid: /\b(?:mid[\s-]?level|intermediate|ii\b|2\b)\b/i,
+          senior: /\b(?:senior|sr\.?|staff|lead|principal)\b/i,
+        };
+        const rx = lvlMap[filterState.level];
+        if (rx) list = list.filter((j) => rx.test(`${j.title || ""} ${j.tags || ""}`));
+      }
+
+      if (filterState.posted) {
+        const maxHrs = Number(filterState.posted);
+        list = list.filter((j) => {
+          const ts = Date.parse(j.posted_at || "");
+          return !Number.isNaN(ts) && nowMs - ts <= maxHrs * 3600 * 1000;
+        });
+      }
+
+      for (const chipId of filterState.activeChips) {
+        if (chipId === "nigeria") {
+          list = list.filter((j) =>
+            ["myjobmag", "hotnigerianjobs"].includes(j.source) ||
+            /\b(?:nigeria|lagos|abuja|ibadan|kano|port harcourt)\b/i.test(j.location || "")
+          );
+        } else if (chipId === "worldwide") {
+          list = list.filter((j) => j.eligibility === "worldwide");
+        } else if (chipId === "junior") {
+          list = list.filter((j) => /\b(?:junior|intern|internship|graduate|entry[\s-]?level)\b/i.test(`${j.title || ""} ${j.tags || ""}`));
+        } else if (chipId === "salary") {
+          list = list.filter((j) => Boolean(j.salary && String(j.salary).trim()));
+        } else if (chipId === "recent48") {
+          list = list.filter((j) => {
+            const ts = Date.parse(j.posted_at || "");
+            return !Number.isNaN(ts) && nowMs - ts <= 48 * 3600 * 1000;
+          });
+        } else if (chipId === "aidata") {
+          list = list.filter((j) => /\b(?:ai|ml|machine learning|llm|data|analytics|scientist|opentrain)\b/i.test(`${j.title || ""} ${j.tags || ""} ${j.source || ""}`));
+        } else if (chipId.startsWith("custom:")) {
+          const needle = chipId.slice(7).toLowerCase();
+          list = list.filter((j) => `${j.title || ""} ${j.company || ""} ${j.location || ""} ${j.tags || ""} ${j.summary || ""}`.toLowerCase().includes(needle));
+        }
+      }
+
+      if (filterState.sort === "salary") {
+        return [...list].sort((a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0));
+      }
+      if (filterState.sort === "africa") {
+        const rank = { africa_local: 0, worldwide: 1, emea: 2, restricted: 3 };
+        return [...list].sort((a, b) => (rank[a.eligibility] ?? 4) - (rank[b.eligibility] ?? 4));
+      }
+      return list;
+    }
+
+    function trustBadgeInfo(job) {
+      const score = typeof job.trust_score === "number" ? job.trust_score : 85;
+      const verdict = job.trust_verdict || (score >= 75 ? "verified" : score >= 45 ? "caution" : "suspicious");
+      if (verdict === "suspicious") return { label: "Suspicious", cls: "trust-badge-solid trust-badge-danger", score };
+      if (verdict === "caution") return { label: "Be careful", cls: "trust-badge-solid", score };
+      return { label: "Looks trusted", cls: "trust-badge-solid", score };
+    }
+
+    function renderJobCardHtml(job, index) {
+      const id = escapeHtml(job.job_id);
+      const title = escapeHtml(job.title || "Untitled role");
+      const companyRaw = String(job.company || "Unknown company").trim();
+      const company = escapeHtml(companyRaw);
+      const initial = escapeHtml((companyRaw[0] || "R").toUpperCase());
+      const sourceLabel = escapeHtml(SOURCE_NAMES[job.source] || job.source || "Board");
+      const location = escapeHtml(job.location || "Remote");
+      const ago = escapeHtml(formatRelativeDate(job.posted_at));
+      const href = escapeHtml(safeExternalUrl(job.url));
+      const favicon = getCompanyFaviconUrl(job.url);
+      const faviconHtml = favicon
+        ? `<img src="${escapeHtml(favicon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
+        : "";
+
+      const status = getJobStatus(job.job_id);
+      const isSaved = Boolean(status);
+      const isViewed = viewedJobs.has(job.job_id);
+      const trust = trustBadgeInfo(job);
+
+      const eligLabels = { africa_local: "Africa Local", worldwide: "Worldwide", emea: "EMEA" };
+      const eligText = eligLabels[job.eligibility] || "";
+
+      const badges = [`<span class="${trust.cls}">${escapeHtml(trust.label)}</span>`];
+      if (eligText) badges.push(`<span class="meta-outline-pill">${escapeHtml(eligText)}</span>`);
+      if (job.salary) badges.push(`<span class="meta-outline-pill">${escapeHtml(job.salary)}</span>`);
+      if (status) badges.push(`<span class="meta-outline-pill" style="font-weight:700; text-transform:capitalize;">${escapeHtml(status)}</span>`);
+
+      const tags = String(job.tags || "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 4);
+      const tagsHtml = tags.length
+        ? `<div class="card-tags">${tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`
+        : "";
+
+      const tintVar = `var(--card-tint-${index % 5})`;
+
+      return `
+        <article class="job-card ${isViewed ? "is-viewed" : ""}" data-job-id="${id}" style="--card-bg:${tintVar};">
+          <div>
+            <div class="card-top">
+              <div class="card-co-group">
+                <span class="co-box" aria-hidden="true">${initial}${faviconHtml}</span>
+                <div class="co-meta">
+                  <div class="co-name">${company}</div>
+                  <div class="co-source">${sourceLabel}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="bookmark-circle"
+                data-save-id="${id}"
+                aria-label="${isSaved ? "Remove saved job" : "Save job"}"
+                aria-pressed="${isSaved ? "true" : "false"}"
+              >
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8">
+                  <path d="M6 3h12v18l-6-4-6 4z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <h3 class="card-title">${title}</h3>
+            <div class="badge-row">${badges.join("")}</div>
+
+            <div class="card-loc">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="flex-shrink:0;">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>${location}</span>
+            </div>
+
+            ${tagsHtml}
+          </div>
+
+          <div>
+            <hr class="card-divider" />
+            <div class="card-foot">
+              <span class="card-date">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                ${ago}
+              </span>
+              <a href="${href}" target="_blank" rel="noopener noreferrer" class="apply-pill" data-stop-drawer="true">
+                Apply &#8599;
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function appendNextBatch() {
+      const nextSlice = currentJobs.slice(renderedCount, renderedCount + PAGE_SIZE);
+      if (!nextSlice.length) return;
+      grid.insertAdjacentHTML(
+        "beforeend",
+        nextSlice.map((job, idx) => renderJobCardHtml(job, renderedCount + idx)).join("")
+      );
+      renderedCount += nextSlice.length;
+      if (renderedCount < currentJobs.length) {
+        loadMoreBtn.textContent = `Show more roles (${renderedCount} of ${currentJobs.length})`;
+        loadMoreWrap.classList.remove("hidden");
+      } else {
+        loadMoreWrap.classList.add("hidden");
+      }
+    }
+
+    function renderList(jobs, metaText) {
+      currentJobs = jobs;
+      jobsById = new Map(jobs.map((j) => [j.job_id, j]));
+      rolesMeta.textContent = metaText;
+      grid.innerHTML = "";
+      renderedCount = 0;
+
+      if (jobs.length === 0) {
+        loadMoreWrap.classList.add("hidden");
+        emptyRecoverBtn.classList.add("hidden");
+        emptyTitle.textContent = savedViewActive ? "No saved jobs yet" : "No matching roles";
+        emptySub.textContent = savedViewActive
+          ? "Tap the bookmark icon on any card to save and track your applications."
+          : "Try clearing a filter or broadening your search.";
+        emptyResetBtn.textContent = savedViewActive ? "Browse all roles" : "Clear all filters";
+        emptyBox.classList.remove("hidden");
+        return;
+      }
+
+      emptyBox.classList.add("hidden");
+      emptyRecoverBtn.classList.add("hidden");
+      appendNextBatch();
+    }
+
+    function renderSavedView() {
+      rolesHeading.textContent = "Saved jobs";
+      const qVal = qInput.value.trim().toLowerCase();
+      const base = Object.values(trackedJobs)
+        .filter((entry) => {
+          const st = entry.status === "interviewing" ? "interview" : entry.status;
+          if (savedStatusFilter !== "all" && st !== savedStatusFilter) return false;
+          const j = entry.job;
+          if (qVal && !`${j.title || ""} ${j.company || ""} ${j.tags || ""}`.toLowerCase().includes(qVal)) return false;
+          if (filterState.location && !String(j.location || "").toLowerCase().includes(filterState.location.toLowerCase())) return false;
+          if (filterState.source && String(j.source || "").toLowerCase() !== filterState.source.toLowerCase()) return false;
+          return true;
+        })
+        .map((e) => e.job);
+
+      const processed = applyClientFiltersAndSort(base);
+      renderList(processed, `${processed.length} tracked ${processed.length === 1 ? "role" : "roles"}`);
+    }
+
+    function renderCurrentClientView() {
+      if (savedViewActive) {
+        renderSavedView();
+        return;
+      }
+      rolesHeading.textContent = "Fresh roles";
+      const processed = applyClientFiltersAndSort(rawFetchedJobs);
+      const scope = filterState.africaOnly ? "Africa-friendly" : "global & local";
+      renderList(processed, `${processed.length} ${scope} ${processed.length === 1 ? "role" : "roles"}`);
+    }
+
+    async function fetchJobs() {
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+      pendingRecoveryJobs = null;
+
+      const params = new URLSearchParams();
+      if (qInput.value.trim()) params.set("q", qInput.value.trim());
+      if (filterState.location) params.set("location", filterState.location);
+      if (filterState.source) params.set("source", filterState.source);
+      if (filterState.africaOnly) params.set("eligibility", "africa_friendly");
+
+      rolesMeta.textContent = "Searching live boards...";
+
+      try {
+        const qs = params.toString();
+        const url = qs ? `/api/jobs?${qs}` : "/api/jobs";
+        const res = await fetch(url, { signal: activeController.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        rawFetchedJobs = Array.isArray(data.jobs) ? data.jobs : [];
+        renderCurrentClientView();
+
+        // Smart Empty-State Recovery if Africa-Friendly Only hides global matches
+        if (currentJobs.length === 0 && filterState.africaOnly && (qInput.value.trim() || filterState.location || filterState.source)) {
+          const globalParams = new URLSearchParams(params);
+          globalParams.delete("eligibility");
+          const fbRes = await fetch(`/api/jobs?${globalParams.toString()}`, { signal: activeController.signal });
+          if (fbRes.ok) {
+            const fbData = await fbRes.json();
+            const fbJobs = Array.isArray(fbData.jobs) ? fbData.jobs : [];
+            if (fbJobs.length > 0) {
+              pendingRecoveryJobs = fbJobs;
+              const label = qInput.value.trim() ? ` for "${qInput.value.trim()}"` : "";
+              emptyTitle.textContent = `No Africa-friendly matches${label}`;
+              emptySub.textContent = `${fbJobs.length} global or regional ${fbJobs.length === 1 ? "role exists" : "roles exist"} outside Africa-Friendly only.`;
+              emptyRecoverBtn.textContent = `Show all ${fbJobs.length} roles`;
+              emptyRecoverBtn.classList.remove("hidden");
+            }
+          }
+        }
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        grid.innerHTML = "";
+        loadMoreWrap.classList.add("hidden");
+        rolesMeta.textContent = "Could not reach server";
+        emptyTitle.textContent = "Could not load jobs";
+        emptySub.textContent = "Make sure the FastAPI server is running and try again.";
+        emptyBox.classList.remove("hidden");
+      }
+    }
+
+    function refreshCurrentView() {
+      if (savedViewActive) renderSavedView();
+      else fetchJobs();
+    }
+
+    /* ========================================================================
+       6. Slide-Over Job Detail Drawer (Trust Meter + Plan to Stand Out + Notes)
+       ======================================================================== */
+    function formatSummaryHtml(summary) {
+      if (!summary) {
+        return `<p>Full role description is available on the employer's application page. Click Apply now below to view requirements and submit your application.</p>`;
+      }
+      const escaped = escapeHtml(summary);
+      const sentences = escaped.split(/(?<=[.!?])\s+(?=[A-Z])/);
+      const out = [];
+      for (let i = 0; i < sentences.length; i += 2) {
+        out.push(`<p>${sentences.slice(i, i + 2).join(" ")}</p>`);
+      }
+      return out.join("");
+    }
+
+    function buildTrustExplanation(job) {
+      const score = typeof job.trust_score === "number" ? job.trust_score : 85;
+      const src = SOURCE_NAMES[job.source] || job.source || "this board";
+      if (score >= 85) {
+        return `Posted on ${src} with a clean HTTPS application link and clear technical role details. Always verify before sharing sensitive personal documents.`;
+      }
+      if (score >= 75) {
+        return `Listed on ${src} with no major scam red flags detected. Check the company website and official email domain before applying.`;
+      }
+      return `Lower trust score detected on ${src}. Double-check the company website, never pay any fee, and avoid sharing banking or ID details.`;
+    }
+
+    function buildStandOutPlan(job) {
+      const firstTag = (String(job.tags || "").split(",").map((s) => s.trim()).filter(Boolean)[0]) || "relevant";
+      const company = job.company || "this company";
+      return [
+        `Put your best ${firstTag} project at the top of your CV.`,
+        `Write two lines on why ${company} and this role suit you.`,
+        `Practise a 60-second introduction and one example of solving a problem.`,
+        `Check the company website and email domain before sharing documents.`,
+      ];
+    }
+
+    function renderPlanChecklist(job) {
+      const steps = buildStandOutPlan(job);
+      const checkedMap = jobPlans[job.job_id] || {};
+      drawerPlan.innerHTML = steps.map((text, idx) => {
+        const done = Boolean(checkedMap[idx]);
+        return `
+          <li>
+            <label class="plan-item ${done ? "is-done" : ""}">
+              <input type="checkbox" data-plan-idx="${idx}" ${done ? "checked" : ""} />
+              <span>${escapeHtml(text)}</span>
+            </label>
+          </li>
+        `;
+      }).join("");
+    }
+
+    function syncDrawerTrackerButtons(jobId) {
+      const st = getJobStatus(jobId);
+      drawerStatusBtns.forEach((btn) => {
+        const val = btn.dataset.setStatus;
+        btn.classList.toggle("is-active", Boolean(val) && val === st);
+      });
+    }
+
+    function openDrawer(job) {
+      if (!job) return;
+      activeDrawerJob = job;
+      markJobViewed(job.job_id);
+
+      const companyRaw = String(job.company || "Unknown company").trim();
+      const favicon = getCompanyFaviconUrl(job.url);
+      drawerAvatar.innerHTML = `${escapeHtml((companyRaw[0] || "R").toUpperCase())}${
+        favicon ? `<img src="${escapeHtml(favicon)}" alt="" onerror="this.remove()" />` : ""
+      }`;
+      drawerCompany.textContent = companyRaw;
+      drawerSource.textContent = SOURCE_NAMES[job.source] || job.source || "Board";
+      drawerTitle.textContent = job.title || "Untitled role";
+      drawerLocation.textContent = job.location || "Remote";
+      drawerDate.textContent = formatRelativeDate(job.posted_at);
+      drawerApply.href = safeExternalUrl(job.url);
+
+      const trust = trustBadgeInfo(job);
+      const pills = [
+        `<span class="${trust.cls}">${escapeHtml(trust.label)}</span>`,
+        `<span class="meta-outline-pill">Trust Shield ${trust.score}/100</span>`,
+      ];
+      if (job.salary) pills.push(`<span class="meta-outline-pill">${escapeHtml(job.salary)}</span>`);
+      drawerBadges.innerHTML = pills.join("");
+
+      drawerSummary.innerHTML = formatSummaryHtml(job.summary);
+
+      const tags = String(job.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
+      drawerTags.innerHTML = tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("");
+
+      drawerTrustFill.style.width = `${Math.max(5, Math.min(100, trust.score))}%`;
+      drawerTrustWhy.textContent = buildTrustExplanation(job);
+
+      syncDrawerTrackerButtons(job.job_id);
+      renderPlanChecklist(job);
+
+      drawerNotes.value = jobNotes[job.job_id] || "";
+      drawerCopyPreview.classList.add("hidden");
+      drawerCopyPreview.textContent = "";
+
+      drawerBackdrop.classList.add("is-open");
+      jobDrawer.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDrawer() {
+      if (jobDrawer.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      drawerBackdrop.classList.remove("is-open");
+      jobDrawer.classList.remove("is-open");
+      if (!scamBackdrop.classList.contains("is-open")) document.body.style.overflow = "";
+      activeDrawerJob = null;
+    }
+
+    drawerClose.addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    drawerPlan.addEventListener("change", (e) => {
+      if (!activeDrawerJob) return;
+      const box = e.target.closest("[data-plan-idx]");
+      if (!box) return;
+      const idx = box.dataset.planIdx;
+      const current = jobPlans[activeDrawerJob.job_id] || {};
+      current[idx] = box.checked;
+      jobPlans[activeDrawerJob.job_id] = current;
+      try { localStorage.setItem(PLAN_KEY, JSON.stringify(jobPlans)); } catch (_) {}
+      box.closest(".plan-item").classList.toggle("is-done", box.checked);
+    });
+
+    drawerNotes.addEventListener("input", () => {
+      if (!activeDrawerJob) return;
+      const val = drawerNotes.value;
+      if (!val.trim()) delete jobNotes[activeDrawerJob.job_id];
+      else jobNotes[activeDrawerJob.job_id] = val;
+      try { localStorage.setItem(NOTES_KEY, JSON.stringify(jobNotes)); } catch (_) {}
+    });
+
+    drawerStatusBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!activeDrawerJob) return;
+        setJobStatus(activeDrawerJob, btn.dataset.setStatus);
+        syncDrawerTrackerButtons(activeDrawerJob.job_id);
+        renderCurrentClientView();
+      });
+    });
+
+    drawerDm.addEventListener("click", async () => {
+      if (!activeDrawerJob) return;
+      const role = activeDrawerJob.title || "this role";
+      const company = activeDrawerJob.company || "your team";
+      const msg = `Hello, I saw the ${role} role at ${company} and I am interested. Could you tell me about the next step?`;
+      drawerCopyPreview.textContent = `Copy this: ${msg}`;
+      drawerCopyPreview.classList.remove("hidden");
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast("Intro DM copied to clipboard");
+      } catch (_) {}
+    });
+
+    drawerDetails.addEventListener("click", async () => {
+      if (!activeDrawerJob) return;
+      const src = SOURCE_NAMES[activeDrawerJob.source] || activeDrawerJob.source || "remWorld";
+      const details = `${activeDrawerJob.title} at ${activeDrawerJob.company}, ${activeDrawerJob.location || "Remote"} (found on ${src}) — ${safeExternalUrl(activeDrawerJob.url)}`;
+      drawerCopyPreview.textContent = `Copy this: ${details}`;
+      drawerCopyPreview.classList.remove("hidden");
+      try {
+        await navigator.clipboard.writeText(details);
+        showToast("Job details copied to clipboard");
+      } catch (_) {}
+    });
+
+    /* ========================================================================
+       7. Centered Scam & Trust Shield Modal (Full /api/check-job Functionality)
+       ======================================================================== */
+    function openScamModal() {
+      scamBackdrop.classList.add("is-open");
+      scamBackdrop.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      setTimeout(() => scamUrlInput.focus(), 60);
+    }
+
+    function closeScamModal() {
+      if (!scamBackdrop.classList.contains("is-open")) return;
+      if (scamBackdrop.contains(document.activeElement)) {
+        document.activeElement.blur();
+        scamOpenBtn.focus();
+      }
+      scamBackdrop.classList.remove("is-open");
+      scamBackdrop.setAttribute("aria-hidden", "true");
+      if (!activeDrawerJob) document.body.style.overflow = "";
+    }
+
+    scamOpenBtn.addEventListener("click", openScamModal);
+    scamCloseBtn.addEventListener("click", closeScamModal);
+    scamBackdrop.addEventListener("click", (e) => {
+      if (e.target === scamBackdrop) closeScamModal();
+    });
+
+    scamClearBtn.addEventListener("click", () => {
+      scamUrlInput.value = "";
+      scamTextInput.value = "";
+      scamResultEl.classList.add("hidden");
+      scamResultEl.innerHTML = "";
+    });
+
+    scamForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const urlVal = scamUrlInput.value.trim();
+      const textVal = scamTextInput.value.trim();
+      if (!urlVal && !textVal) {
+        showToast("Paste a job link or message first");
+        return;
+      }
+
+      scamSubmitBtn.disabled = true;
+      scamSubmitBtn.textContent = "Scanning...";
+      scamResultEl.classList.remove("hidden");
+      scamResultEl.innerHTML = `<p style="margin:0; font-size:14.5px; color:var(--muted);">Analyzing domain, red flags, and language patterns...</p>`;
+
+      try {
+        const res = await fetch("/api/check-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlVal || null, text: textVal || null }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        const score = Number(data.trust_score) || 0;
+        const verdict = data.verdict || "caution";
+        const verdictLabel =
+          verdict === "verified" ? "Likely safe" : verdict === "caution" ? "Be careful" : "High risk — suspicious";
+        const badgeCls = verdict === "suspicious" ? "trust-badge-solid trust-badge-danger" : "trust-badge-solid";
+        const aiPct = Math.round((Number(data.ml_probability) || 0) * 100);
+        const flags = Array.isArray(data.flags) ? data.flags : [];
+        const positives = Array.isArray(data.positives) ? data.positives : [];
+
+        const titleHtml = data.fetched_title
+          ? `<p style="margin:0 0 8px; font-size:13.5px; color:var(--muted);">Page: <strong style="color:var(--fg);">${escapeHtml(data.fetched_title)}</strong></p>`
+          : "";
+        const noteHtml = data.fetch_note
+          ? `<p style="margin:0 0 10px; font-size:13.5px; padding:8px 12px; border:1px dashed currentColor; border-radius:12px;">${escapeHtml(data.fetch_note)}</p>`
+          : "";
+        const flagsHtml = flags.length
+          ? `<div style="margin-top:12px;"><strong style="font-size:13.5px;">Red flags detected</strong><ul class="scam-list">${flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>`
+          : "";
+        const posHtml = positives.length
+          ? `<div style="margin-top:12px;"><strong style="font-size:13.5px;">Trust signals</strong><ul class="scam-list">${positives.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul></div>`
+          : "";
+
+        scamResultEl.innerHTML = `
+          ${titleHtml}
+          ${noteHtml}
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <strong style="font-size:22px;">Trust score ${score}/100</strong>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="${badgeCls}">${escapeHtml(verdictLabel)}</span>
+              <span class="meta-outline-pill">AI scam match: ${aiPct}%</span>
+            </div>
+          </div>
+          <div class="trust-meter-track" style="margin-top:10px;">
+            <div class="trust-meter-fill" style="width:${Math.max(5, Math.min(100, score))}%;"></div>
+          </div>
+          ${flagsHtml}
+          ${posHtml}
+        `;
+      } catch (err) {
+        scamResultEl.innerHTML = `<p style="margin:0; font-size:14px; color:var(--danger);">Could not scan listing: ${escapeHtml(err.message || "Network error")}</p>`;
+      } finally {
+        scamSubmitBtn.disabled = false;
+        scamSubmitBtn.textContent = "Scan listing";
+      }
+    });
+
+    /* ========================================================================
+       8. Events, Saved View, Reset & Initial Boot
+       ======================================================================== */
+    grid.addEventListener("click", (e) => {
+      const saveBtn = e.target.closest("[data-save-id]");
+      if (saveBtn) {
+        e.stopPropagation();
+        const id = saveBtn.dataset.saveId;
+        const job = jobsById.get(id) || trackedJobs[id]?.job;
+        if (!job) return;
+        const prev = getJobStatus(id);
+        const next = prev ? "" : "saved";
+        setJobStatus(job, next);
+        showToast(next ? `Saved "${job.title}"` : `Removed "${job.title}"`, {
+          undoLabel: "Undo",
+          onUndo: () => { setJobStatus(job, prev); renderCurrentClientView(); },
+        });
+        renderCurrentClientView();
+        return;
+      }
+      if (e.target.closest('[data-stop-drawer="true"]')) return;
+      const card = e.target.closest(".job-card");
+      if (!card) return;
+      const job = jobsById.get(card.dataset.jobId) || trackedJobs[card.dataset.jobId]?.job;
+      if (job) openDrawer(job);
+    });
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      refreshCurrentView();
+    });
+
+    qInput.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(refreshCurrentView, 280);
+    });
+
+    brandHomeBtn.addEventListener("click", () => {
+      if (savedViewActive) {
+        savedViewActive = false;
+        savedSubbar.classList.add("hidden");
+        updateSavedButtonCount();
+        refreshCurrentView();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    savedViewBtn.addEventListener("click", () => {
+      savedViewActive = !savedViewActive;
+      savedSubbar.classList.toggle("hidden", !savedViewActive);
+      updateSavedButtonCount();
+      renderCurrentClientView();
+    });
+
+    savedSubbar.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-track-filter]");
+      if (!chip) return;
+      savedStatusFilter = chip.dataset.trackFilter;
+      savedSubbar.querySelectorAll("[data-track-filter]").forEach((c) => c.classList.toggle("is-active", c === chip));
+      renderSavedView();
+    });
+
+    function resetAllFilters() {
+      if (savedViewActive) {
+        savedViewActive = false;
+        savedSubbar.classList.add("hidden");
+        updateSavedButtonCount();
+      }
+      qInput.value = "";
+      filterState.role = "";
+      filterState.level = "";
+      filterState.posted = "";
+      filterState.location = "";
+      filterState.source = "";
+      filterState.sort = "newest";
+      filterState.africaOnly = false;
+      filterState.activeChips.clear();
+      filterState.hiddenDefaultChips.clear();
+      locSelect.value = "";
+      sourceSelect.value = "";
+      try { localStorage.setItem(AFRICA_ONLY_KEY, "false"); } catch (_) {}
+      renderDropdowns();
+      renderChips();
+      fetchJobs();
+      showToast("All filters cleared");
+    }
+
+    emptyRecoverBtn.addEventListener("click", () => {
+      filterState.africaOnly = false;
+      filterState.activeChips.clear();
+      try { localStorage.setItem(AFRICA_ONLY_KEY, "false"); } catch (_) {}
+      renderChips();
+      if (pendingRecoveryJobs) {
+        rawFetchedJobs = pendingRecoveryJobs;
+        pendingRecoveryJobs = null;
+        renderCurrentClientView();
+      } else {
+        fetchJobs();
+      }
+    });
+
+    emptyResetBtn.addEventListener("click", resetAllFilters);
+    loadMoreBtn.addEventListener("click", appendNextBatch);
+
+    /* Allow tap-to-light-up portraits in Mono mode on touch devices */
+    document.querySelectorAll(".f").forEach((el) => {
+      el.addEventListener("click", () => {
+        el.classList.toggle("is-lit");
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeAllDrops();
+        closeDrawer();
+        closeScamModal();
+      }
+    });
+
+    /* Initial Boot */
+    populateHiddenSelects();
+    renderDropdowns();
+    renderChips();
+    updateSavedButtonCount();
+    grid.innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton-card"></div>').join("");
+    fetchJobs();
+  </script>
+</body>
+</html>
