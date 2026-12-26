@@ -1672,32 +1672,104 @@
       }, { passive: true });
     }
 
-    /* Smooth rAF Typing Animation: "remote jobs for Everyone" */
+    /* Smooth rAF Typing Animation: "remote jobs for [Everyone -> cycling synonyms]" */
     (function initTyping() {
       const target = document.getElementById("typed-text");
-      const phrase = "remote jobs for Everyone";
+      const prefix = "remote jobs for ";
+      const synonyms = [
+        "Everyone",
+        "everybody",
+        "all",
+        "every person",
+        "each person",
+        "each and every one",
+        "one and all",
+        "all and sundry",
+        "every last one",
+        "the whole world",
+        "the public",
+        "the populace",
+        "the general public",
+        "humanity",
+        "mankind",
+        "society",
+        "no matter who",
+      ];
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        target.textContent = phrase;
+        target.textContent = prefix + synonyms[0];
         return;
       }
+
       const startDelay = 1000;
-      const msPerChar = 80;
-      let startTs = 0;
-      let lastCount = 0;
-      function step(ts) {
-        if (!startTs) startTs = ts;
-        const elapsed = ts - startTs;
-        if (elapsed >= startDelay) {
-          const count = Math.min(phrase.length, Math.floor((elapsed - startDelay) / msPerChar) + 1);
-          if (count !== lastCount) {
-            lastCount = count;
-            target.textContent = phrase.slice(0, count);
-          }
-          if (count >= phrase.length) return;
+      const typeMs = 80;
+      const deleteMs = 45;
+      const holdMs = 2100;
+      const betweenMs = 280;
+
+      // Phase 0: initial intro typing ("remote jobs for Everyone")
+      // Phase 1: hold on current synonym
+      // Phase 2: backspace current synonym (keeping "remote jobs for ")
+      // Phase 3: brief pause before typing next synonym
+      // Phase 4: type next synonym
+      let phase = 0;
+      let phaseStart = 0;
+      let synIdx = 0;
+      let lastRendered = "";
+
+      function render(text) {
+        if (text !== lastRendered) {
+          lastRendered = text;
+          target.textContent = text;
         }
-        requestAnimationFrame(step);
       }
-      requestAnimationFrame(step);
+
+      function tick(ts) {
+        if (!phaseStart) phaseStart = ts;
+        const elapsed = ts - phaseStart;
+
+        if (phase === 0) {
+          if (elapsed >= startDelay) {
+            const full = prefix + synonyms[0];
+            const count = Math.min(full.length, Math.floor((elapsed - startDelay) / typeMs) + 1);
+            render(full.slice(0, count));
+            if (count >= full.length) {
+              phase = 1;
+              phaseStart = ts;
+            }
+          }
+        } else if (phase === 1) {
+          if (elapsed >= holdMs) {
+            phase = 2;
+            phaseStart = ts;
+          }
+        } else if (phase === 2) {
+          const word = synonyms[synIdx];
+          const removed = Math.min(word.length, Math.floor(elapsed / deleteMs) + 1);
+          render(prefix + word.slice(0, word.length - removed));
+          if (removed >= word.length) {
+            synIdx = (synIdx + 1) % synonyms.length;
+            phase = 3;
+            phaseStart = ts;
+          }
+        } else if (phase === 3) {
+          if (elapsed >= betweenMs) {
+            phase = 4;
+            phaseStart = ts;
+          }
+        } else if (phase === 4) {
+          const word = synonyms[synIdx];
+          const count = Math.min(word.length, Math.floor(elapsed / typeMs) + 1);
+          render(prefix + word.slice(0, count));
+          if (count >= word.length) {
+            phase = 1;
+            phaseStart = ts;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
     })();
 
     /* ========================================================================

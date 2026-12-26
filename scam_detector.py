@@ -183,6 +183,40 @@ SUSPICIOUS_URL_HOSTS: tuple[str, ...] = (
     "telegram.me",
 )
 
+HIGH_RISK_TLDS: tuple[str, ...] = (
+    ".xyz",
+    ".top",
+    ".click",
+    ".tk",
+    ".ml",
+    ".ga",
+    ".cf",
+    ".gq",
+    ".buzz",
+    ".icu",
+    ".work",
+    ".loan",
+)
+
+IMPERSONATED_BRANDS: dict[str, tuple[str, ...]] = {
+    "linkedin": ("linkedin.com", "lnkd.in"),
+    "indeed": ("indeed.com",),
+    "glassdoor": ("glassdoor.com",),
+    "wellfound": ("wellfound.com",),
+    "greenhouse": ("greenhouse.io",),
+    "lever": ("lever.co",),
+    "workday": ("myworkdayjobs.com", "workday.com"),
+    "jobberman": ("jobberman.com", "jobberman.com.gh"),
+    "myjobmag": ("myjobmag.com",),
+    "brightermonday": ("brightermonday.co.ke", "brightermonday.co.ug"),
+    "google": ("google.com", "careers.google.com"),
+    "microsoft": ("microsoft.com",),
+    "stripe": ("stripe.com",),
+    "moniepoint": ("moniepoint.com",),
+    "flutterwave": ("flutterwave.com",),
+    "paystack": ("paystack.com",),
+}
+
 _RED_FLAG_RULES: tuple[tuple[re.Pattern[str], int, str], ...] = (
     (
         re.compile(
@@ -299,6 +333,19 @@ def analyze_job(
                 elif _host_matches(host, SUSPICIOUS_URL_HOSTS) or "docs.google.com/forms" in url_s.lower():
                     score -= 22
                     flags.append(f"Uses a URL shortener, chat link, or unverified form ({host}).")
+
+                # Brand-impersonation / lookalike domain check (e.g. linkedin-jobs.xyz)
+                for brand, official_domains in IMPERSONATED_BRANDS.items():
+                    if brand in host and not _host_matches(host, official_domains):
+                        score -= 42
+                        flags.append(
+                            f"Possible lookalike / impersonation domain ({host} mentions '{brand}' but is not official)."
+                        )
+                        break
+
+                if any(host.endswith(tld) for tld in HIGH_RISK_TLDS):
+                    score -= 22
+                    flags.append(f"Uses a high-risk top-level domain ({host}).")
         except ValueError:
             score -= 15
             flags.append("Malformed application URL.")
@@ -384,31 +431,57 @@ def _is_safe_public_url(raw_url: str) -> tuple[bool, str]:
     return True, ""
 
 
-def fetch_url_content(url: str) -> tuple[str | None, str | None, str | None]:
-    """Fetch a public job page safely. Returns (page_title, extracted_text, note_if_failed)."""
+def fetch_url_content(url: str) -> tuple[str | None, str | None, str | None, str]:
+    """Fetch a public job page safely.
+
+    Returns (page_title, extracted_text, note_if_failed, status_code_kind) where
+    status_code_kind is one of: 'ok', 'not_found', 'unreachable', 'blocked', 'invalid'.
+    """
     ok, err = _is_safe_public_url(url)
     if not ok:
-        return None, None, err
+        return None, None, err, "invalid"
     try:
         resp = requests.get(url.strip(), headers=HEADERS, timeout=HTTP_TIMEOUT, allow_redirects=True)
+        if resp.status_code in (404, 410):
+            return (
+                None,
+                None,
+                f"This link returned HTTP {resp.status_code} (page not found / deleted). Do not trust a dead or fake job URL.",
+                "not_found",
+            )
+        if resp.status_code in (401, 403, 429, 999):
+            return (
+                None,
+                None,
+                f"This site blocked automated reading (HTTP {resp.status_code}, e.g. login wall). Paste the job description text below so we can actually scan it.",
+                "blocked",
+            )
         resp.raise_for_status()
+    except requests.ConnectionError:
+        return (
+            None,
+            None,
+            "Could not connect to this website (domain may not exist or is unreachable).",
+            "unreachable",
+        )
     except requests.RequestException as exc:
         return (
             None,
             None,
-            f"Could not fetch page automatically ({type(exc).__name__}). We still checked the URL — paste the job text below for a deeper scan.",
+            f"Could not fetch page automatically ({type(exc).__name__}). Paste the job text below for a full scan.",
+            "blocked",
         )
 
     content_type = (resp.headers.get("Content-Type") or "").lower()
     if "html" not in content_type and "text" not in content_type and "json" not in content_type:
-        return None, None, "Link did not return readable HTML or text; only the URL was checked."
+        return None, None, "Link did not return readable HTML or text; only the URL was checked.", "blocked"
 
     soup = BeautifulSoup(resp.text[:200_000], "html.parser")
     for tag in soup(["script", "style", "noscript", "svg"]):
         tag.decompose()
     title = soup.title.get_text(" ", strip=True) if soup.title else None
     text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()[:6000]
-    return title, text or None, None
+    return title, text or None, None, "ok"
 
 
 def analyze_submission(url: str | None = None, text: str | None = None) -> dict[str, Any]:
@@ -417,10 +490,11 @@ def analyze_submission(url: str | None = None, text: str | None = None) -> dict[
     text_s = (text or "").strip()
     fetched_title: str | None = None
     fetch_note: str | None = None
+    fetch_status = "none"
 
     combined_body = text_s
     if url_s:
-        fetched_title, fetched_text, fetch_note = fetch_url_content(url_s)
+        fetched_title, fetched_text, fetch_note, fetch_status = fetch_url_content(url_s)
         if fetched_text and not combined_body:
             combined_body = fetched_text
         elif fetched_text and combined_body:
@@ -432,6 +506,28 @@ def analyze_submission(url: str | None = None, text: str | None = None) -> dict[
         summary=combined_body,
         url=url_s or None,
     )
+
+    # Penalize dead / unreachable / invalid URLs and never mark unverified links as 'verified'
+    score = result["trust_score"]
+    if fetch_status == "not_found":
+        score = min(score - 45, 35)
+        result["flags"].insert(0, "Job URL returned 404 / Not Found — link is fake, broken, or expired.")
+    elif fetch_status == "unreachable":
+        score = min(score - 45, 30)
+        result["flags"].insert(0, "Website could not be reached — domain may be fake or offline.")
+    elif fetch_status == "invalid":
+        score = min(score - 40, 35)
+        result["flags"].insert(0, fetch_note or "Invalid or unsafe URL.")
+    elif fetch_status == "blocked" and not text_s:
+        score = min(score, 58)
+        result["flags"].insert(
+            0,
+            "Could not read the page (site blocked automated access or requires login) — paste the job description to verify it.",
+        )
+
+    score = max(0, min(100, int(round(score))))
+    result["trust_score"] = score
+    result["verdict"] = "verified" if score >= 75 else ("caution" if score >= 45 else "suspicious")
     result["fetched_title"] = fetched_title
     result["fetch_note"] = fetch_note
     return result

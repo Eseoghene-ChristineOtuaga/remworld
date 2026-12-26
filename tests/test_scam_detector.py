@@ -77,3 +77,32 @@ def test_api_check_job_endpoint() -> None:
     )
     assert legit.status_code == 200
     assert legit.json()["verdict"] == "verified"
+
+
+def test_fake_linkedin_lookalike_and_404_flagged(monkeypatch) -> None:
+    """Lookalike domains (linkedin-jobs.xyz) and 404/blocked URLs must never score verified."""
+    lookalike = scam_detector.analyze_job(
+        title="Remote Assistant",
+        company="LinkedIn Careers",
+        url="https://linkedin-jobs-portal.xyz/apply/999",
+    )
+    assert lookalike["verdict"] == "suspicious"
+    assert any("impersonation" in f.lower() for f in lookalike["flags"])
+
+    monkeypatch.setattr(
+        scam_detector,
+        "fetch_url_content",
+        lambda url: (None, None, "This link returned HTTP 404 (page not found / deleted).", "not_found"),
+    )
+    dead_link = scam_detector.analyze_submission(url="https://www.linkedin.com/jobs/view/fake-999999999")
+    assert dead_link["verdict"] == "suspicious"
+    assert dead_link["trust_score"] <= 35
+
+    monkeypatch.setattr(
+        scam_detector,
+        "fetch_url_content",
+        lambda url: (None, None, "This site blocked automated reading (HTTP 999).", "blocked"),
+    )
+    blocked_link = scam_detector.analyze_submission(url="https://www.linkedin.com/jobs/view/12345")
+    assert blocked_link["verdict"] == "caution"
+    assert blocked_link["trust_score"] <= 58
