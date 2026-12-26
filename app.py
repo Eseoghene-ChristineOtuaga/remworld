@@ -1,10 +1,11 @@
-"""FastAPI REST API and web UI server for Tech Job Hub.
+"""FastAPI REST API and web UI server for remWorld.
 
 Run locally: `uvicorn app:app --reload`
-Locked contract (My_Agent.md):
-  - GET /api/jobs?q=&location=&source= -> {"count": int, "sources": list[str], "jobs": list[dict]}
-  - GET /api/health                    -> {"status": "ok"}
-  - GET /                              -> static/index.html
+Endpoints:
+  - GET /api/jobs?q=&location=&source=&eligibility=
+  - POST /api/check-job
+  - GET /api/health
+  - GET / -> static/index.html
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import database
 import scam_detector
@@ -36,9 +37,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Tech Job Hub API",
-    description="Filterable REST API for the 5-source Tech Job Hub aggregator.",
-    version="1.1.0",
+    title="remWorld API",
+    description="Remote and local tech jobs for everyone, with built-in Scam & Trust Shield.",
+    version="2.0.0",
     lifespan=lifespan,
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -68,12 +69,13 @@ def health_check() -> dict[str, str]:
 @app.get("/api/jobs")
 def list_jobs(
     request: Request,
-    q: str | None = Query(default=None, description="Keyword match across title, company, or tags"),
-    location: str | None = Query(default=None, description="Substring match against location"),
-    source: str | None = Query(default=None, description="Exact platform source match"),
+    q: str | None = Query(default=None, max_length=120, description="Keyword match across title, company, or tags"),
+    location: str | None = Query(default=None, max_length=120, description="Substring match against location"),
+    source: str | None = Query(default=None, max_length=40, description="Exact platform source match"),
     eligibility: str | None = Query(
         default=None,
-        description="Africa eligibility filter: africa_friendly, africa_local, worldwide, emea, or restricted",
+        max_length=40,
+        description="Regional eligibility filter: africa_friendly, africa_local, worldwide, emea, or restricted",
     ),
 ) -> dict[str, Any]:
     """Query jobs with optional keyword, location, source, and eligibility filters."""
@@ -93,8 +95,8 @@ def list_jobs(
 
 
 class JobCheckRequest(BaseModel):
-    url: str | None = None
-    text: str | None = None
+    url: str | None = Field(default=None, max_length=2000)
+    text: str | None = Field(default=None, max_length=15000)
 
 
 @app.post("/api/check-job")

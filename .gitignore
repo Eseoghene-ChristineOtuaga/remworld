@@ -8,8 +8,10 @@
 *.db-shm
 *.log
 
-# Design references / scratch (not needed in deployment)
+# Design references / internal notes (kept local only)
 soft-editorial-ui/
+My_Agent.md
+REQUIREMENTS.md
 
 # Python
 __pycache__/
