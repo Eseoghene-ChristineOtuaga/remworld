@@ -22,10 +22,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run 10-source scraper & Telegram broadcaster
+      - name: Run 17-source scraper & Telegram broadcaster
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
-          GREENHOUSE_COMPANIES: ${{ vars.GREENHOUSE_COMPANIES || 'gitlab,moniepoint,grafanalabs,mozilla,wikimedia,figma,stripe,cloudflare' }}
+          GREENHOUSE_COMPANIES: ${{ vars.GREENHOUSE_COMPANIES || 'gitlab,moniepoint,luno,grafanalabs,mozilla,wikimedia,figma,stripe,cloudflare,canonical,dropbox,airbnb,coinbase,reddit,twilio,elastic' }}
+          ASHBY_COMPANIES: ${{ vars.ASHBY_COMPANIES || 'supabase,zapier,posthog,oyster,buffer,webflow,helpscout,linear,notion' }}
         run: python scraper.py

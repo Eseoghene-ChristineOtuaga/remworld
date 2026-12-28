@@ -363,6 +363,149 @@ def test_parse_hotnigerianjobs() -> None:
     assert job["eligibility"] == "africa_local"
 
 
+def test_fetch_greenhouse_company_remote_only_filters_onsite(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = {"jobs": [
+        {"id": 1, "title": "Staff Backend Engineer", "company_name": "Dropbox",
+         "location": {"name": "Remote - Global"}, "departments": [{"name": "Engineering"}],
+         "absolute_url": "https://boards.greenhouse.io/dropbox/jobs/1"},
+        {"id": 2, "title": "Office Manager", "company_name": "Dropbox",
+         "location": {"name": "San Francisco, CA"}, "departments": [{"name": "Workplace"}],
+         "absolute_url": "https://boards.greenhouse.io/dropbox/jobs/2"},
+    ]}
+    _patch_json(monkeypatch, payload)
+    jobs = scraper.fetch_greenhouse_company("dropbox", remote_only=True)
+    assert [j["job_id"] for j in jobs] == ["greenhouse_1"]
+    assert jobs[0]["eligibility"] == "worldwide"
+
+
+def test_fetch_ashby_company_remote_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = {"jobs": [
+        {"id": "ash-1", "title": "Full Stack Engineer", "department": "Engineering",
+         "team": "Core", "location": "Remote", "isRemote": True, "workplaceType": "Remote",
+         "publishedAt": "2026-12-25T10:00:00Z", "jobUrl": "https://jobs.ashbyhq.com/supabase/ash-1",
+         "descriptionPlain": "Build open source Postgres developer tools."},
+        {"id": "ash-2", "title": "Onsite Recruiter", "department": "People",
+         "location": "New York, NY", "isRemote": False, "workplaceType": "OnSite",
+         "jobUrl": "https://jobs.ashbyhq.com/supabase/ash-2"},
+    ]}
+    _patch_json(monkeypatch, payload)
+    jobs = scraper.fetch_ashby_company("supabase", remote_only=True)
+    assert [j["job_id"] for j in jobs] == ["ashby_supabase_ash-1"]
+    assert jobs[0]["source"] == "ashby"
+    assert jobs[0]["company"] == "Supabase"
+    assert jobs[0]["trust_score"] >= 85
+
+
+def test_parse_weworkremotely_rss() -> None:
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><item>
+      <title>Acme Labs: Senior Python Engineer</title>
+      <link>https://weworkremotely.com/remote-jobs/acme-python</link>
+      <guid>https://weworkremotely.com/remote-jobs/acme-python</guid>
+      <region>Anywhere in the World</region>
+      <category>Full-Stack Programming</category>
+      <skills>Python, FastAPI, Postgres</skills>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;Build distributed systems remotely.&lt;/p&gt;</description>
+    </item></channel></rss>
+    """
+    [job] = scraper.parse_weworkremotely_rss(xml)
+    assert job["source"] == "weworkremotely"
+    assert job["company"] == "Acme Labs"
+    assert job["title"] == "Senior Python Engineer"
+    assert job["eligibility"] == "worldwide"
+    assert "Python" in (job["tags"] or "")
+
+
+def test_fetch_himalayas(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = {"jobs": [{
+        "guid": "https://himalayas.app/companies/acme/jobs/backend-dev",
+        "title": "Backend Developer",
+        "companyName": "Acme Cloud",
+        "locationRestrictions": [],
+        "categories": ["software-engineering", "python"],
+        "minSalary": 90000,
+        "maxSalary": 120000,
+        "currency": "USD",
+        "applicationLink": "https://himalayas.app/companies/acme/jobs/backend-dev",
+        "pubDate": 1798156800,
+        "excerpt": "Build resilient cloud APIs.",
+    }]}
+    _patch_json(monkeypatch, payload)
+    [job] = scraper.fetch_himalayas()
+    assert job["source"] == "himalayas"
+    assert job["location"] == "Worldwide"
+    assert job["salary"] == "$90k - $120k"
+    assert job["eligibility"] == "worldwide"
+    assert job["posted_at"] == "2026-12-25T00:00:00+00:00"
+
+
+def test_fetch_workingnomads(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = [{
+        "url": "https://www.workingnomads.com/jobs/python-dev-123",
+        "title": "Python Data Engineer",
+        "company_name": "NomadCo",
+        "location": "Anywhere",
+        "tags": "python,sql,etl",
+        "category_name": "Development",
+        "pub_date": "2026-12-26T08:00:00Z",
+        "description": "<p>Build data pipelines.</p>",
+    }]
+    _patch_json(monkeypatch, payload)
+    [job] = scraper.fetch_workingnomads()
+    assert job["source"] == "workingnomads"
+    assert job["company"] == "NomadCo"
+    assert "python" in (job["tags"] or "")
+
+
+def test_parse_jobspresso_rss() -> None:
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item>
+      <title>Frontend Engineer</title>
+      <link>https://jobspresso.co/job/frontend-engineer/</link>
+      <dc:creator><![CDATA[Pelago<br>&#9906; Worldwide]]></dc:creator>
+      <pubDate>Thu, 24 Dec 2026 09:00:00 +0000</pubDate>
+      <description><![CDATA[<p>Build accessible web apps.</p>]]></description>
+    </item></channel></rss>
+    """
+    [job] = scraper.parse_jobspresso_rss(xml)
+    assert job["source"] == "jobspresso"
+    assert job["company"] == "Pelago"
+    assert job["location"] == "Worldwide"
+
+
+def test_fetch_landingjobs_filters_non_remote(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = [
+        {"id": 901, "title": "DevOps Engineer", "remote": True,
+         "url": "https://landing.jobs/at/acme-tech/devops-engineer",
+         "tags": ["aws", "terraform"], "published_at": "2026-12-25T10:00:00Z",
+         "gross_salary_low": 60000, "gross_salary_high": 80000, "currency_code": "EUR",
+         "role_description": "Manage cloud infrastructure."},
+        {"id": 902, "title": "Onsite Engineer", "remote": False,
+         "url": "https://landing.jobs/at/acme-tech/onsite-engineer"},
+    ]
+    _patch_json(monkeypatch, payload)
+    jobs = scraper.fetch_landingjobs()
+    assert [j["job_id"] for j in jobs] == ["landingjobs_901"]
+    assert jobs[0]["company"] == "Acme Tech"
+    assert jobs[0]["salary"] == "€60k - €80k"
+
+
+def test_parse_nodesk_rss() -> None:
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><item>
+      <title>Senior Security Engineer at Buffer</title>
+      <link>https://nodesk.co/remote-jobs/buffer-security/</link>
+      <pubDate>Fri, 25 Dec 2026 15:00:00 +0000</pubDate>
+      <description>Protect cloud infrastructure.</description>
+    </item></channel></rss>
+    """
+    [job] = scraper.parse_nodesk_rss(xml)
+    assert job["source"] == "nodesk"
+    assert job["title"] == "Senior Security Engineer"
+    assert job["company"] == "Buffer"
+
+
 # ------------------------------------------------------------------ filter
 
 @pytest.mark.parametrize("title,expected", [

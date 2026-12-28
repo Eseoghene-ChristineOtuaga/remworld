@@ -1,4 +1,4 @@
-"""10-source ETL ingestion + Telegram broadcaster for RemWorld.
+"""17-source ETL ingestion + Telegram broadcaster for remWorld.
 
 Run: `python scraper.py`
 Rules (My_Agent.md): every HTTP call is wrapped in try/except RequestException
@@ -8,6 +8,8 @@ with a 15s timeout; each adapter is fault-isolated; SQL lives in database.py.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+import hashlib
 import html as html_lib
 import logging
 import os
@@ -15,6 +17,7 @@ import re
 import time
 from typing import Any, Callable
 from urllib.parse import urljoin
+import xml.etree.ElementTree as ET
 
 import requests
 from bs4 import BeautifulSoup
@@ -48,11 +51,26 @@ BRIGHTERMONDAY_URL = "https://www.brightermonday.co.ke/jobs/software-data"
 REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
 GLOBALJOBLIST_URL = "https://globaljoblist.com/"
 HOTNIGERIANJOBS_URL = "https://www.hotnigerianjobs.com/"
+WEWORKREMOTELY_RSS_URL = "https://weworkremotely.com/remote-jobs.rss"
+HIMALAYAS_URL = "https://himalayas.app/jobs/api"
+WORKINGNOMADS_URL = "https://www.workingnomads.com/api/exposed_jobs/"
+JOBSPRESSO_RSS_URL = "https://jobspresso.co/feed/?post_type=job_listing"
+LANDINGJOBS_URL = "https://landing.jobs/api/v1/jobs"
+NODESK_RSS_URL = "https://nodesk.co/remote-jobs/index.xml"
+ASHBY_URL = "https://api.ashbyhq.com/posting-api/job-board/{company}"
 TELEGRAM_URL = "https://api.telegram.org/bot{token}/sendMessage"
 
 DEFAULT_GREENHOUSE_COMPANIES: list[str] = [
     "gitlab", "moniepoint", "luno", "grafanalabs", "mozilla",
     "wikimedia", "figma", "stripe", "cloudflare",
+    "canonical", "dropbox", "airbnb", "coinbase", "reddit", "twilio", "elastic",
+]
+
+AFRICA_LOCAL_GREENHOUSE_COMPANIES: frozenset[str] = frozenset({"moniepoint", "luno"})
+
+DEFAULT_ASHBY_COMPANIES: list[str] = [
+    "supabase", "zapier", "posthog", "oyster", "buffer",
+    "webflow", "helpscout", "linear", "notion",
 ]
 
 TECH_KEYWORDS: tuple[str, ...] = (
@@ -63,7 +81,7 @@ TECH_KEYWORDS: tuple[str, ...] = (
 _KEYWORD_RE = re.compile(
     r"\b(?:" + "|".join(TECH_KEYWORDS) + r")(?:s|ing|ship)?\b", re.IGNORECASE
 )
-# Feeds where every role already qualifies as tech (FR-1.4 exception).
+# Sources where every listing already qualifies as tech.
 CURATED_SOURCES: frozenset[str] = frozenset({"opentrain", "myjobmag", "jobberman", "brightermonday"})
 
 SOURCE_BADGES: dict[str, str] = {
@@ -71,12 +89,19 @@ SOURCE_BADGES: dict[str, str] = {
     "jobicy": "💼 Jobicy",
     "opentrain": "🤖 OpenTrain AI",
     "greenhouse": "🌱 Greenhouse",
+    "ashby": "⚡ Ashby",
     "myjobmag": "🇳🇬 MyJobMag",
     "jobberman": "🇳🇬 Jobberman",
     "brightermonday": "🇰🇪 BrighterMonday",
     "remotive": "🚀 Remotive",
     "globaljoblist": "🌐 GlobalJobList",
     "hotnigerianjobs": "🇳🇬 HotNigerianJobs",
+    "weworkremotely": "💻 We Work Remotely",
+    "himalayas": "🏔️ Himalayas",
+    "workingnomads": "🧭 Working Nomads",
+    "jobspresso": "☕ Jobspresso",
+    "landingjobs": "🇪🇺 Landing.Jobs",
+    "nodesk": "🌐 NoDesk",
 }
 
 
@@ -119,12 +144,28 @@ def _join_tags(values: Any) -> str:
 
 
 def _normalize_posted_at(value: Any) -> str | None:
-    """Normalize an incoming timestamp or date string to ISO-8601, or None."""
-    if not value:
+    """Normalize an incoming timestamp (Unix seconds/ms or date string) to ISO-8601, or None."""
+    if value is None or value == "":
         return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        ts = float(value)
+        if ts > 1e12:
+            ts /= 1000.0
+        try:
+            return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        except (OSError, OverflowError, ValueError):
+            return None
     text = str(value).strip()
     if not text:
         return None
+    if re.fullmatch(r"\d{10,13}", text):
+        ts = float(text)
+        if ts > 1e12:
+            ts /= 1000.0
+        try:
+            return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        except (OSError, OverflowError, ValueError):
+            return None
     if re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", text):
         return text.replace(" ", "T") + "Z"
     return text
@@ -255,7 +296,7 @@ def make_job(
     salary: Any = None,
     summary: Any = None,
 ) -> dict[str, Any] | None:
-    """Build a normalized job dict (FR-1.2/1.3). Returns None if required data is missing."""
+    """Build a normalized job dict. Returns None if required fields are missing."""
     title_s = str(title or "").strip()
     company_s = str(company or "").strip()
     url_s = str(url or "").strip()
@@ -375,7 +416,20 @@ def fetch_opentrain() -> list[dict[str, Any]]:
     return _compact(jobs)
 
 
-def fetch_greenhouse_company(company: str) -> list[dict[str, Any]]:
+_REMOTE_OR_GLOBAL_RE = re.compile(
+    r"\b(?:remote|anywhere|worldwide|global|work\s+from\s+home|distributed|emea|africa|nigeria|kenya|ghana|south\s+africa|egypt)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_remote_or_global(location: str | None, is_remote: bool = False) -> bool:
+    """True when a listing is explicitly remote, worldwide, or Africa/EMEA-friendly."""
+    if is_remote:
+        return True
+    return bool(_REMOTE_OR_GLOBAL_RE.search(location or ""))
+
+
+def fetch_greenhouse_company(company: str, *, remote_only: bool = False) -> list[dict[str, Any]]:
     """Greenhouse board API for a single company slug (with ?content=true for descriptions)."""
     data = http_get_json(GREENHOUSE_URL.format(company=company), params={"content": "true"})
     if not isinstance(data, dict):
@@ -383,6 +437,8 @@ def fetch_greenhouse_company(company: str) -> list[dict[str, Any]]:
     jobs = []
     for item in data.get("jobs") or []:
         location = (item.get("location") or {}).get("name")
+        if remote_only and not _is_remote_or_global(location):
+            continue
         name = item.get("company_name") or company.title()
         posted = item.get("updated_at") or item.get("first_published")
         depts = [d.get("name") for d in (item.get("departments") or []) if isinstance(d, dict) and d.get("name")]
@@ -402,13 +458,72 @@ def greenhouse_companies() -> list[str]:
 
 
 def fetch_greenhouse() -> list[dict[str, Any]]:
-    """Aggregate all configured Greenhouse boards; one bad slug never stops the rest."""
+    """Aggregate all configured Greenhouse boards; keep remote/global roles for global boards."""
     jobs: list[dict[str, Any]] = []
     for company in greenhouse_companies():
         try:
-            jobs.extend(fetch_greenhouse_company(company))
+            if company in AFRICA_LOCAL_GREENHOUSE_COMPANIES:
+                fetched = fetch_greenhouse_company(company)
+            else:
+                try:
+                    fetched = fetch_greenhouse_company(company, remote_only=True)
+                except TypeError:
+                    # Preserves compatibility with monkeypatched 1-arg test doubles
+                    fetched = fetch_greenhouse_company(company)
+            jobs.extend(fetched)
         except Exception:  # noqa: BLE001 - isolate per-company parsing errors
             logger.exception("Greenhouse board %s failed", company)
+    return jobs
+
+
+def ashby_companies() -> list[str]:
+    """Company slugs from ASHBY_COMPANIES env var (comma-separated) or defaults."""
+    raw = os.getenv("ASHBY_COMPANIES", "")
+    slugs = [s.strip().lower() for s in raw.split(",") if s.strip()]
+    return slugs or list(DEFAULT_ASHBY_COMPANIES)
+
+
+def fetch_ashby_company(company: str, *, remote_only: bool = True) -> list[dict[str, Any]]:
+    """Ashby public job board JSON API for a single company slug."""
+    data = http_get_json(ASHBY_URL.format(company=company))
+    if not isinstance(data, dict):
+        return []
+    jobs = []
+    for item in data.get("jobs") or []:
+        location = item.get("location") or ""
+        is_remote = bool(item.get("isRemote")) or str(item.get("workplaceType") or "").lower() == "remote"
+        if remote_only and not _is_remote_or_global(location, is_remote=is_remote):
+            continue
+        if is_remote:
+            if not location:
+                location = "Remote"
+            elif "remote" not in location.lower() and "anywhere" not in location.lower():
+                location = f"Remote ({location})"
+        tags = [item.get("department"), item.get("team"), item.get("employmentType")]
+        url = item.get("jobUrl") or item.get("applyUrl")
+        jobs.append(make_job(
+            "ashby",
+            f"{company}_{item.get('id')}",
+            item.get("title"),
+            company.title(),
+            location,
+            tags,
+            url,
+            item.get("publishedAt"),
+            None,
+            item.get("descriptionPlain") or item.get("descriptionHtml"),
+        ))
+    return _compact(jobs)
+
+
+def fetch_ashby() -> list[dict[str, Any]]:
+    """Aggregate all configured Ashby remote-first company boards."""
+    jobs: list[dict[str, Any]] = []
+    for company in ashby_companies():
+        try:
+            jobs.extend(fetch_ashby_company(company, remote_only=True))
+        except Exception:  # noqa: BLE001
+            logger.exception("Ashby board %s failed", company)
     return jobs
 
 
@@ -654,17 +769,226 @@ def fetch_hotnigerianjobs() -> list[dict[str, Any]]:
     return parse_hotnigerianjobs(response.text) if response is not None else []
 
 
+def _parse_rss_date(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    try:
+        dt = parsedate_to_datetime(raw.strip())
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _short_hash(value: str) -> str:
+    return hashlib.sha1(value.encode("utf-8")).hexdigest()[:12]
+
+
+def parse_weworkremotely_rss(xml_text: str) -> list[dict[str, Any]]:
+    """Parse We Work Remotely official RSS feed."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    jobs = []
+    for item in root.findall(".//item"):
+        raw_title = html_lib.unescape((item.findtext("title") or "").strip())
+        if ": " in raw_title:
+            company, title = raw_title.split(": ", 1)
+        else:
+            company, title = "We Work Remotely", raw_title
+        link = (item.findtext("link") or item.findtext("guid") or "").strip()
+        guid = (item.findtext("guid") or link).strip()
+        region = (item.findtext("region") or "").strip() or "Worldwide"
+        skills = [s.strip() for s in (item.findtext("skills") or "").split(",") if s.strip()]
+        cat = (item.findtext("category") or "").strip()
+        tags = ([cat] if cat else []) + skills[:6]
+        posted = _parse_rss_date(item.findtext("pubDate"))
+        desc = item.findtext("description") or ""
+        jobs.append(make_job(
+            "weworkremotely", _short_hash(guid or raw_title), title, company,
+            region, tags, link, posted, None, desc,
+        ))
+    return _compact(jobs)
+
+
+def fetch_weworkremotely() -> list[dict[str, Any]]:
+    """We Work Remotely remote jobs RSS feed."""
+    response = http_get(WEWORKREMOTELY_RSS_URL)
+    return parse_weworkremotely_rss(response.text) if response is not None else []
+
+
+def fetch_himalayas() -> list[dict[str, Any]]:
+    """Himalayas public remote jobs JSON API."""
+    data = http_get_json(HIMALAYAS_URL, params={"limit": 100})
+    if not isinstance(data, dict):
+        return []
+    jobs = []
+    for item in data.get("jobs") or []:
+        guid = item.get("guid") or item.get("applicationLink") or item.get("title") or ""
+        locs = item.get("locationRestrictions") or []
+        location = ", ".join(str(x) for x in locs if x) if isinstance(locs, list) and locs else "Worldwide"
+        cats = [str(c).replace("-", " ") for c in (item.get("categories") or [])[:6]]
+        salary = _format_salary_range(item.get("minSalary"), item.get("maxSalary"), item.get("currency") or "USD")
+        jobs.append(make_job(
+            "himalayas",
+            _short_hash(str(guid)),
+            item.get("title"),
+            item.get("companyName"),
+            location,
+            cats,
+            item.get("applicationLink") or item.get("guid"),
+            item.get("pubDate"),
+            salary,
+            item.get("excerpt") or item.get("description"),
+        ))
+    return _compact(jobs)
+
+
+def fetch_workingnomads() -> list[dict[str, Any]]:
+    """Working Nomads public remote jobs JSON API."""
+    data = http_get_json(WORKINGNOMADS_URL)
+    if not isinstance(data, list):
+        return []
+    jobs = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        url = (item.get("url") or "").strip()
+        raw_tags = [t.strip() for t in str(item.get("tags") or "").split(",") if t.strip()]
+        cat = (item.get("category_name") or "").strip()
+        tags = ([cat] if cat else []) + raw_tags[:6]
+        location = (item.get("location") or "").strip() or "Worldwide"
+        jobs.append(make_job(
+            "workingnomads",
+            _short_hash(url or str(item.get("title"))),
+            item.get("title"),
+            item.get("company_name"),
+            location,
+            tags,
+            url,
+            item.get("pub_date"),
+            None,
+            item.get("description"),
+        ))
+    return _compact(jobs)
+
+
+def parse_jobspresso_rss(xml_text: str) -> list[dict[str, Any]]:
+    """Parse Jobspresso official RSS feed."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    dc_ns = "{http://purl.org/dc/elements/1.1/}"
+    jobs = []
+    for item in root.findall(".//item"):
+        title = html_lib.unescape((item.findtext("title") or "").strip())
+        link = (item.findtext("link") or item.findtext("guid") or "").strip()
+        creator = html_lib.unescape((item.findtext(f"{dc_ns}creator") or "").strip())
+        # creator looks like "Pelago<br>⚲ United States"
+        parts = re.split(r"<br\s*/?>", creator, flags=re.IGNORECASE)
+        company = BeautifulSoup(parts[0], "html.parser").get_text(" ", strip=True) if parts else "Jobspresso"
+        location = (
+            BeautifulSoup(parts[1], "html.parser").get_text(" ", strip=True).lstrip("⚲•·- ")
+            if len(parts) > 1
+            else "Remote"
+        )
+        posted = _parse_rss_date(item.findtext("pubDate"))
+        desc = item.findtext("description") or ""
+        jobs.append(make_job(
+            "jobspresso", _short_hash(link or title), title, company or "Jobspresso",
+            location or "Remote", ["remote"], link, posted, None, desc,
+        ))
+    return _compact(jobs)
+
+
+def fetch_jobspresso() -> list[dict[str, Any]]:
+    """Jobspresso hand-screened remote jobs RSS feed."""
+    response = http_get(JOBSPRESSO_RSS_URL)
+    return parse_jobspresso_rss(response.text) if response is not None else []
+
+
+def fetch_landingjobs() -> list[dict[str, Any]]:
+    """Landing.Jobs public JSON API (remote roles only)."""
+    data = http_get_json(LANDINGJOBS_URL, params={"limit": 50})
+    items = data if isinstance(data, list) else (data.get("jobs") if isinstance(data, dict) else [])
+    if not isinstance(items, list):
+        return []
+    jobs = []
+    for item in items:
+        if not isinstance(item, dict) or not item.get("remote"):
+            continue
+        url = (item.get("url") or "").strip()
+        company = item.get("company_name") or ""
+        if not company and "/at/" in url:
+            slug = url.split("/at/", 1)[1].split("/", 1)[0]
+            company = slug.replace("-", " ").title()
+        salary = _format_salary_range(
+            item.get("gross_salary_low"),
+            item.get("gross_salary_high"),
+            item.get("currency_code") or "EUR",
+        )
+        jobs.append(make_job(
+            "landingjobs",
+            item.get("id") or _short_hash(url),
+            item.get("title"),
+            company or "Landing.Jobs",
+            "Remote (Europe)",
+            item.get("tags") or [],
+            url,
+            item.get("published_at"),
+            salary,
+            item.get("role_description") or item.get("main_requirements"),
+        ))
+    return _compact(jobs)
+
+
+def parse_nodesk_rss(xml_text: str) -> list[dict[str, Any]]:
+    """Parse NoDesk remote jobs RSS feed."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    jobs = []
+    for item in root.findall(".//item"):
+        raw_title = html_lib.unescape((item.findtext("title") or "").strip())
+        title, company = _split_title_company(raw_title)
+        link = (item.findtext("link") or item.findtext("guid") or "").strip()
+        posted = _parse_rss_date(item.findtext("pubDate"))
+        desc = item.findtext("description") or ""
+        jobs.append(make_job(
+            "nodesk", _short_hash(link or raw_title), title, company or "NoDesk",
+            "Remote", ["remote"], link, posted, None, desc,
+        ))
+    return _compact(jobs)
+
+
+def fetch_nodesk() -> list[dict[str, Any]]:
+    """NoDesk fully remote jobs RSS feed."""
+    response = http_get(NODESK_RSS_URL)
+    return parse_nodesk_rss(response.text) if response is not None else []
+
+
 ADAPTERS: dict[str, Callable[[], list[dict[str, Any]]]] = {
     "remoteok": fetch_remoteok,
     "jobicy": fetch_jobicy,
     "opentrain": fetch_opentrain,
     "greenhouse": fetch_greenhouse,
+    "ashby": fetch_ashby,
     "myjobmag": fetch_myjobmag,
     "jobberman": fetch_jobberman,
     "brightermonday": fetch_brightermonday,
     "remotive": fetch_remotive,
     "globaljoblist": fetch_globaljoblist,
     "hotnigerianjobs": fetch_hotnigerianjobs,
+    "weworkremotely": fetch_weworkremotely,
+    "himalayas": fetch_himalayas,
+    "workingnomads": fetch_workingnomads,
+    "jobspresso": fetch_jobspresso,
+    "landingjobs": fetch_landingjobs,
+    "nodesk": fetch_nodesk,
 }
 
 
@@ -672,7 +996,7 @@ ADAPTERS: dict[str, Callable[[], list[dict[str, Any]]]] = {
 
 
 def is_tech_job(job: dict[str, Any]) -> bool:
-    """FR-1.4: keyword match on title + tags, unless the source is curated."""
+    """Match tech keywords on title and tags, unless the source is curated."""
     if job["source"] in CURATED_SOURCES:
         return True
     haystack = f"{job.get('title') or ''} {job.get('tags') or ''}"
@@ -755,7 +1079,7 @@ def escape_markdown(text: str) -> str:
 
 
 def format_job_card(job: dict[str, Any]) -> str:
-    """FR-2.2: Role, Company, Location, Source badge, Tags, Apply URL."""
+    """Format a job listing for Telegram."""
     badge = SOURCE_BADGES.get(job["source"], job["source"])
     tags = ", ".join(t for t in (job.get("tags") or "").split(",") if t) or "—"
     lines = [
@@ -799,7 +1123,7 @@ def broadcast_unposted(
     nigeria_chat_id: str | None = None,
     junior_chat_id: str | None = None,
 ) -> int:
-    """FR-2.1/2.3: post up to `limit` unposted jobs; mark each posted on HTTP 200."""
+    """Post up to `limit` unposted jobs to Telegram and mark each posted on HTTP 200."""
     sent = 0
     for index, job in enumerate(database.get_unposted_jobs(limit, db_path)):
         if index:

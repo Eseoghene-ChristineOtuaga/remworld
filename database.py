@@ -23,12 +23,19 @@ VALID_SOURCES: tuple[str, ...] = (
     "jobicy",
     "opentrain",
     "greenhouse",
+    "ashby",
     "myjobmag",
     "jobberman",
     "brightermonday",
     "remotive",
     "globaljoblist",
     "hotnigerianjobs",
+    "weworkremotely",
+    "himalayas",
+    "workingnomads",
+    "jobspresso",
+    "landingjobs",
+    "nodesk",
 )
 
 JOB_FIELDS: tuple[str, ...] = (
@@ -267,7 +274,7 @@ def search_jobs(
     eligibility: str | None = None,
     db_path: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Filter jobs per FR-3.1. All filters are optional and combined with AND."""
+    """Filter jobs by optional keyword, location, source, and eligibility."""
     pg_url = _get_database_url(db_path)
     ph = "%s" if pg_url else "?"
 

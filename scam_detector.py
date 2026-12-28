@@ -136,6 +136,7 @@ _MODEL = _NaiveBayesScamModel(_LEGIT_TRAINING_DOCS, _SCAM_TRAINING_DOCS)
 
 VERIFIED_ATS_HOSTS: tuple[str, ...] = (
     "greenhouse.io",
+    "ashbyhq.com",
     "lever.co",
     "ashbyhq.com",
     "workdayjobs.com",
@@ -159,6 +160,12 @@ KNOWN_BOARD_HOSTS: tuple[str, ...] = (
     "jobicy.com",
     "remotive.com",
     "opentrain.ai",
+    "weworkremotely.com",
+    "himalayas.app",
+    "workingnomads.com",
+    "jobspresso.co",
+    "landing.jobs",
+    "nodesk.co",
     "myjobmag.com",
     "jobberman.com",
     "jobberman.com.gh",
@@ -350,9 +357,9 @@ def analyze_job(
             score -= 15
             flags.append("Malformed application URL.")
 
-    if source == "greenhouse" and not any("verified company" in p for p in positives):
+    if source in ("greenhouse", "ashby") and not any("verified company" in p for p in positives):
         score += 8
-        positives.append("Sourced directly from a company Greenhouse ATS board.")
+        positives.append(f"Sourced directly from a company {source.title()} ATS board.")
 
     # 2. Red-flag pattern rules
     for pattern, penalty, reason in _RED_FLAG_RULES:
