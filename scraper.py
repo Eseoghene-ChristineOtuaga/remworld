@@ -1040,6 +1040,49 @@ def deduplicate_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------- Ingestion
 
 
+SNAPSHOT_SOURCES: frozenset[str] = frozenset({"greenhouse", "ashby"})
+
+_CLOSED_JOB_RE = re.compile(
+    r"(?:job\s+(?:is\s+)?no\s+longer\s+(?:available|open|active)|"
+    r"position\s+(?:has\s+been\s+)?filled|"
+    r"no\s+longer\s+accepting\s+applications|"
+    r"this\s+(?:job|listing|role)\s+has\s+expired|"
+    r"job\s+not\s+found)",
+    re.IGNORECASE,
+)
+
+
+def is_listing_dead(url: str) -> bool:
+    """Return True only when a job URL clearly returns 404/410 or a closed-role page."""
+    if not url:
+        return False
+    try:
+        resp = requests.head(url, headers=HEADERS, timeout=8, allow_redirects=True)
+        if resp.status_code in (404, 410):
+            return True
+        if resp.status_code in (405, 403) or resp.status_code >= 400:
+            resp = requests.get(url, headers=HEADERS, timeout=8, allow_redirects=True)
+            if resp.status_code in (404, 410):
+                return True
+        if resp.status_code == 200 and resp.request.method == "GET":
+            snippet = (resp.text or "")[:12000]
+            if _CLOSED_JOB_RE.search(snippet):
+                return True
+    except requests.RequestException:
+        return False
+    return False
+
+
+def sweep_dead_links(db_path: str | None = None, limit: int = 40) -> int:
+    """Check a rolling batch of oldest non-ATS listings and delete confirmed dead URLs."""
+    non_snapshot = [s for s in database.VALID_SOURCES if s not in SNAPSHOT_SOURCES]
+    candidates = database.get_oldest_jobs_for_liveness(non_snapshot, limit=limit, db_path=db_path)
+    dead_ids = [row["job_id"] for row in candidates if is_listing_dead(row["url"])]
+    if not dead_ids:
+        return 0
+    return database.delete_jobs_by_ids(dead_ids, db_path=db_path)
+
+
 def run_ingestion(
     db_path: str | None = None,
     adapters: dict[str, Callable[[], list[dict[str, Any]]]] | None = None,
@@ -1047,11 +1090,14 @@ def run_ingestion(
     """Run every adapter in isolation, deduplicate across boards, and insert new rows."""
     results: dict[str, int] = {}
     collected: list[dict[str, Any]] = []
+    snapshot_active_ids: dict[str, set[str]] = {}
     for source, fetch in (adapters or ADAPTERS).items():
         results[source] = 0
         try:
             jobs = filter_tech_jobs(fetch())
             collected.extend(jobs)
+            if source in SNAPSHOT_SOURCES and jobs:
+                snapshot_active_ids[source] = {j["job_id"] for j in jobs if j.get("job_id")}
             logger.info("%s: %d tech job(s) fetched", source, len(jobs))
         except Exception:  # noqa: BLE001 - fault isolation per adapter (NFR)
             logger.exception("Adapter %s failed; continuing with remaining sources", source)
@@ -1064,6 +1110,11 @@ def run_ingestion(
     for source, jobs in by_source.items():
         results[source] = database.insert_jobs(jobs, db_path)
         logger.info("%s: %d unique, %d new", source, len(jobs), results[source])
+
+    for source, active_ids in snapshot_active_ids.items():
+        removed = database.prune_missing_source_jobs(source, active_ids, db_path)
+        if removed:
+            logger.info("%s: pruned %d closed job(s)", source, removed)
     return results
 
 
@@ -1148,10 +1199,15 @@ def main() -> None:
     results = run_ingestion()
     logger.info("Ingestion complete: %s (total new: %d)", results, sum(results.values()))
 
-    max_age_days = int(os.getenv("MAX_JOB_AGE_DAYS", "45"))
+    max_age_days = int(os.getenv("MAX_JOB_AGE_DAYS", "30"))
     pruned = database.prune_expired_jobs(max_age_days=max_age_days)
     if pruned:
         logger.info("Pruned %d expired job(s) older than %d days", pruned, max_age_days)
+
+    sweep_limit = int(os.getenv("DEAD_LINK_SWEEP_LIMIT", "40"))
+    dead_removed = sweep_dead_links(limit=sweep_limit)
+    if dead_removed:
+        logger.info("Dead-link sweep removed %d closed job(s)", dead_removed)
 
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHANNEL_ID")

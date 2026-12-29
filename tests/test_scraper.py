@@ -568,6 +568,45 @@ def test_run_ingestion_second_run_inserts_zero(db_path: str) -> None:
     assert scraper.run_ingestion(db_path, adapters) == {"jobicy": 0}
 
 
+def test_run_ingestion_prunes_closed_ats_jobs_with_safety_guard(db_path: str) -> None:
+    first = {"greenhouse": lambda: [_fake_job("greenhouse", "open1"), _fake_job("greenhouse", "closed2")]}
+    assert scraper.run_ingestion(db_path, first) == {"greenhouse": 2}
+    # Next scrape only returns open1 -> closed2 is pruned automatically
+    second = {"greenhouse": lambda: [_fake_job("greenhouse", "open1")]}
+    scraper.run_ingestion(db_path, second)
+    remaining = [j["job_id"] for j in database.search_jobs(source="greenhouse", db_path=db_path)]
+    assert remaining == ["greenhouse_open1"]
+    # Empty/failed scrape must NOT wipe open1 (safety guard)
+    empty = {"greenhouse": lambda: []}
+    scraper.run_ingestion(db_path, empty)
+    still_there = [j["job_id"] for j in database.search_jobs(source="greenhouse", db_path=db_path)]
+    assert still_there == ["greenhouse_open1"]
+
+
+def test_sweep_dead_links_removes_only_confirmed_dead(
+    db_path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database.insert_jobs([
+        _fake_job("remoteok", "live1"),
+        _fake_job("remoteok", "dead2"),
+    ], db_path)
+
+    class Resp:
+        def __init__(self, status_code: int, text: str = "", method: str = "HEAD") -> None:
+            self.status_code = status_code
+            self.text = text
+            self.request = type("Req", (), {"method": method})()
+
+    def fake_head(url: str, **kwargs: Any) -> Resp:
+        return Resp(404 if url.endswith("/dead2") else 200)
+
+    monkeypatch.setattr(scraper.requests, "head", fake_head)
+    removed = scraper.sweep_dead_links(db_path=db_path, limit=10)
+    assert removed == 1
+    remaining = [j["job_id"] for j in database.search_jobs(source="remoteok", db_path=db_path)]
+    assert remaining == ["remoteok_live1"]
+
+
 # ------------------------------------------------------------------ telegram
 
 def test_escape_markdown() -> None:

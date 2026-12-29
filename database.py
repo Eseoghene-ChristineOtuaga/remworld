@@ -235,7 +235,7 @@ def mark_posted(job_id: str, db_path: str | None = None) -> None:
         conn.execute("UPDATE jobs SET posted_to_tg = 1 WHERE job_id = ?", (job_id,))
 
 
-def prune_expired_jobs(max_age_days: int = 45, db_path: str | None = None) -> int:
+def prune_expired_jobs(max_age_days: int = 30, db_path: str | None = None) -> int:
     """Delete listings whose posted_at is older than `max_age_days`. Returns rows removed."""
     pg_url = _get_database_url(db_path)
     if pg_url:
@@ -258,6 +258,100 @@ def prune_expired_jobs(max_age_days: int = 45, db_path: str | None = None) -> in
             "AND julianday('now') - julianday(posted_at) > ?",
             (max_age_days,),
         )
+        return cur.rowcount
+
+
+def prune_missing_source_jobs(
+    source: str,
+    active_job_ids: set[str] | list[str],
+    db_path: str | None = None,
+) -> int:
+    """Remove rows for `source` whose job_id is no longer in `active_job_ids`.
+
+    Safety guard: does nothing if `active_job_ids` is empty so a failed scrape
+    cannot accidentally wipe a board.
+    """
+    ids = [jid for jid in active_job_ids if jid]
+    if not ids or source not in VALID_SOURCES:
+        return 0
+
+    pg_url = _get_database_url(db_path)
+    if pg_url:
+        with _get_pg_connection(pg_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM jobs WHERE source = %s AND NOT (job_id = ANY(%s))",
+                    (source, ids),
+                )
+                deleted = cur.rowcount or 0
+            conn.commit()
+        return deleted
+
+    placeholders = ",".join("?" for _ in ids)
+    with get_connection(db_path) as conn:
+        cur = conn.execute(
+            f"DELETE FROM jobs WHERE source = ? AND job_id NOT IN ({placeholders})",
+            [source, *ids],
+        )
+        return cur.rowcount
+
+
+def get_oldest_jobs_for_liveness(
+    sources: list[str] | tuple[str, ...],
+    limit: int = 40,
+    db_path: str | None = None,
+) -> list[dict[str, str]]:
+    """Return oldest listings from `sources` for dead-link verification."""
+    valid = [s for s in sources if s in VALID_SOURCES]
+    if not valid or limit <= 0:
+        return []
+
+    pg_url = _get_database_url(db_path)
+    if pg_url:
+        with _get_pg_connection(pg_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT job_id, url, source FROM jobs "
+                    "WHERE source = ANY(%s) "
+                    "ORDER BY COALESCE(NULLIF(posted_at, ''), '0000-01-01') ASC "
+                    "LIMIT %s",
+                    (valid, int(limit)),
+                )
+                return [
+                    {"job_id": r[0], "url": r[1], "source": r[2]}
+                    for r in cur.fetchall()
+                ]
+
+    placeholders = ",".join("?" for _ in valid)
+    with get_connection(db_path) as conn:
+        rows = conn.execute(
+            f"SELECT job_id, url, source FROM jobs "
+            f"WHERE source IN ({placeholders}) "
+            f"ORDER BY COALESCE(NULLIF(posted_at, ''), '0000-01-01') ASC "
+            f"LIMIT ?",
+            [*valid, int(limit)],
+        ).fetchall()
+        return [{"job_id": r["job_id"], "url": r["url"], "source": r["source"]} for r in rows]
+
+
+def delete_jobs_by_ids(job_ids: list[str], db_path: str | None = None) -> int:
+    """Delete specific job rows by job_id. Returns number of deleted rows."""
+    ids = [jid for jid in job_ids if jid]
+    if not ids:
+        return 0
+
+    pg_url = _get_database_url(db_path)
+    if pg_url:
+        with _get_pg_connection(pg_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM jobs WHERE job_id = ANY(%s)", (ids,))
+                deleted = cur.rowcount or 0
+            conn.commit()
+        return deleted
+
+    placeholders = ",".join("?" for _ in ids)
+    with get_connection(db_path) as conn:
+        cur = conn.execute(f"DELETE FROM jobs WHERE job_id IN ({placeholders})", ids)
         return cur.rowcount
 
 
