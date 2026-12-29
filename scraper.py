@@ -1,4 +1,4 @@
-"""17-source ETL ingestion + Telegram broadcaster for remWorld.
+"""19-source ETL ingestion + Telegram broadcaster for remWorld.
 
 Run: `python scraper.py`
 Rules (My_Agent.md): every HTTP call is wrapped in try/except RequestException
@@ -58,6 +58,14 @@ JOBSPRESSO_RSS_URL = "https://jobspresso.co/feed/?post_type=job_listing"
 LANDINGJOBS_URL = "https://landing.jobs/api/v1/jobs"
 NODESK_RSS_URL = "https://nodesk.co/remote-jobs/index.xml"
 ASHBY_URL = "https://api.ashbyhq.com/posting-api/job-board/{company}"
+WORKABLE_URL = "https://jobs.workable.com/api/v1/jobs"
+WORKABLE_QUERIES: tuple[str, ...] = (
+    "engineer", "developer", "data", "designer",
+    "product", "marketing", "support", "writer",
+    "operations", "finance", "recruiter", "qa",
+    "junior", "intern",
+)
+LEVER_URL = "https://api.lever.co/v0/postings/{company}"
 TELEGRAM_URL = "https://api.telegram.org/bot{token}/sendMessage"
 
 DEFAULT_GREENHOUSE_COMPANIES: list[str] = [
@@ -73,9 +81,32 @@ DEFAULT_ASHBY_COMPANIES: list[str] = [
     "webflow", "helpscout", "linear", "notion",
 ]
 
+DEFAULT_LEVER_COMPANIES: list[str] = [
+    "ro", "wealthfront", "binance",
+]
+
 TECH_KEYWORDS: tuple[str, ...] = (
-    "python", "junior", "entry", "graduate", "intern", "developer", "engineer",
-    "data", "backend", "frontend", "analyst", "ai", "cloud", "security",
+    # Engineering & Dev
+    "python", "developer", "engineer", "backend", "frontend", "fullstack", "full-stack",
+    "mobile", "devops", "sre", "cloud", "security", "cybersecurity", "qa", "tester",
+    "javascript", "react",
+    # Data & AI
+    "data", "analyst", "analytics", "scientist", "ai", "ml", "machine learning",
+    # Design & Creative
+    "designer", "design", "ui", "ux", "graphic", "creative", "brand", "motion",
+    "video editor", "illustrator",
+    # Product & Project
+    "product manager", "project manager", "program manager", "scrum",
+    # Marketing & Content
+    "marketing", "growth", "seo", "content", "copywriter", "writer", "social media",
+    "community manager",
+    # Customer Support & Success
+    "customer support", "customer success", "technical support", "support specialist",
+    # Operations, Finance & People
+    "operations", "finance", "accountant", "bookkeeper", "recruiter", "talent",
+    "people ops", "hr", "virtual assistant", "executive assistant",
+    # Early Career
+    "junior", "entry", "entry-level", "graduate", "intern", "trainee", "associate",
 )
 # Whole-word match with common suffixes: engineer(s|ing), intern(s|ship), developer(s).
 _KEYWORD_RE = re.compile(
@@ -102,6 +133,8 @@ SOURCE_BADGES: dict[str, str] = {
     "jobspresso": "☕ Jobspresso",
     "landingjobs": "🇪🇺 Landing.Jobs",
     "nodesk": "🌐 NoDesk",
+    "workable": "🧩 Workable",
+    "lever": "⚙️ Lever",
 }
 
 
@@ -971,12 +1004,116 @@ def fetch_nodesk() -> list[dict[str, Any]]:
     return parse_nodesk_rss(response.text) if response is not None else []
 
 
+def fetch_workable() -> list[dict[str, Any]]:
+    """Workable public remote job board JSON API across tech queries."""
+    seen_ids: set[str] = set()
+    jobs: list[dict[str, Any]] = []
+    for query in WORKABLE_QUERIES:
+        data = http_get_json(WORKABLE_URL, params={"workplace": "remote", "query": query})
+        if not isinstance(data, dict):
+            continue
+        for item in data.get("jobs") or []:
+            if not isinstance(item, dict):
+                continue
+            raw_id = str(item.get("id") or "").strip()
+            if not raw_id or raw_id in seen_ids:
+                continue
+            seen_ids.add(raw_id)
+            company_obj = item.get("company")
+            company = (
+                company_obj.get("title")
+                if isinstance(company_obj, dict)
+                else str(company_obj or "")
+            )
+            raw_locs = [
+                str(loc).strip()
+                for loc in (item.get("locations") or [])
+                if loc and str(loc).strip().upper() != "TELECOMMUTE"
+            ]
+            if raw_locs:
+                loc_str = raw_locs[0]
+                if "remote" not in loc_str.lower() and "anywhere" not in loc_str.lower():
+                    loc_str = f"Remote ({loc_str})"
+            else:
+                loc_str = "Remote"
+            tags = [item.get("department"), item.get("employmentType"), "remote"]
+            jobs.append(make_job(
+                "workable",
+                raw_id,
+                item.get("title"),
+                company,
+                loc_str,
+                tags,
+                item.get("url"),
+                item.get("created") or item.get("updated"),
+                None,
+                item.get("description") or item.get("socialSharingDescription"),
+            ))
+    return _compact(jobs)
+
+
+def lever_companies() -> list[str]:
+    """Company slugs from LEVER_COMPANIES env var (comma-separated) or defaults."""
+    raw = os.getenv("LEVER_COMPANIES", "")
+    slugs = [s.strip().lower() for s in raw.split(",") if s.strip()]
+    return slugs or list(DEFAULT_LEVER_COMPANIES)
+
+
+def fetch_lever_company(company: str, *, remote_only: bool = True) -> list[dict[str, Any]]:
+    """Lever public postings JSON API for a single company slug."""
+    data = http_get_json(LEVER_URL.format(company=company), params={"mode": "json"})
+    if not isinstance(data, list):
+        return []
+    jobs = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        cats = item.get("categories") if isinstance(item.get("categories"), dict) else {}
+        location = str(cats.get("location") or "").strip()
+        workplace = str(item.get("workplaceType") or "").lower()
+        is_remote = workplace == "remote" or "remote" in location.lower()
+        if remote_only and not _is_remote_or_global(location, is_remote=is_remote):
+            continue
+        if is_remote:
+            if not location:
+                location = "Remote"
+            elif "remote" not in location.lower() and "anywhere" not in location.lower():
+                location = f"Remote ({location})"
+        tags = [cats.get("department"), cats.get("team"), cats.get("commitment")]
+        jobs.append(make_job(
+            "lever",
+            f"{company}_{item.get('id')}",
+            item.get("text"),
+            company.title(),
+            location or "Remote",
+            tags,
+            item.get("hostedUrl") or item.get("applyUrl"),
+            item.get("createdAt"),
+            None,
+            item.get("descriptionPlain") or item.get("description"),
+        ))
+    return _compact(jobs)
+
+
+def fetch_lever() -> list[dict[str, Any]]:
+    """Aggregate all configured Lever remote company boards."""
+    jobs: list[dict[str, Any]] = []
+    for company in lever_companies():
+        try:
+            jobs.extend(fetch_lever_company(company, remote_only=True))
+        except Exception:  # noqa: BLE001
+            logger.exception("Lever board %s failed", company)
+    return jobs
+
+
 ADAPTERS: dict[str, Callable[[], list[dict[str, Any]]]] = {
     "remoteok": fetch_remoteok,
     "jobicy": fetch_jobicy,
     "opentrain": fetch_opentrain,
     "greenhouse": fetch_greenhouse,
     "ashby": fetch_ashby,
+    "workable": fetch_workable,
+    "lever": fetch_lever,
     "myjobmag": fetch_myjobmag,
     "jobberman": fetch_jobberman,
     "brightermonday": fetch_brightermonday,
@@ -1040,7 +1177,7 @@ def deduplicate_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------- Ingestion
 
 
-SNAPSHOT_SOURCES: frozenset[str] = frozenset({"greenhouse", "ashby"})
+SNAPSHOT_SOURCES: frozenset[str] = frozenset({"greenhouse", "ashby", "lever"})
 
 _CLOSED_JOB_RE = re.compile(
     r"(?:job\s+(?:is\s+)?no\s+longer\s+(?:available|open|active)|"

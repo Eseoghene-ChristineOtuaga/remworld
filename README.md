@@ -1,12 +1,12 @@
 # remWorld
 
-**Remote and local tech jobs for everyone** — aggregated from 17 global and regional job boards with a built-in **Scam & Trust Shield**.
+**Remote and local tech jobs for everyone** — aggregated from 19 global and regional job boards with a built-in **Scam & Trust Shield**.
 
 Live app: **[remworld.vercel.app](https://remworld.vercel.app)**
 
 ## Features
 
-- **17-source job aggregation** — Automated every 4 hours via GitHub Actions with cross-board deduplication, ATS closed-job sync, dead-link sweeping, and 30-day expiry pruning.
+- **19-source job aggregation** — Automated every 4 hours via GitHub Actions with cross-board deduplication, ATS closed-job sync, dead-link sweeping, and 30-day expiry pruning.
 - **Scam & Trust Shield** — Built-in Naive Bayes text classifier + URL/domain rules (lookalike detection, dead-link checks, upfront-fee and phishing pattern detection) to score listings and scan user-pasted links or recruiter messages.
 - **Zero-login job workspace** — Filter by role, level, recency, location, platform, or custom tags; track applications (`Saved`, `Applied`, `Interview`, `Offer`), checklists, and private notes stored locally on your device.
 - **Fast & accessible UI** — Colour/Mono and Light/Dark themes, responsive single-row layout, and GZip-compressed REST API.

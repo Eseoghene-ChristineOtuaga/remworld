@@ -139,6 +139,7 @@ VERIFIED_ATS_HOSTS: tuple[str, ...] = (
     "ashbyhq.com",
     "lever.co",
     "ashbyhq.com",
+    "workable.com",
     "workdayjobs.com",
     "myworkdayjobs.com",
     "smartrecruiters.com",
@@ -357,7 +358,7 @@ def analyze_job(
             score -= 15
             flags.append("Malformed application URL.")
 
-    if source in ("greenhouse", "ashby") and not any("verified company" in p for p in positives):
+    if source in ("greenhouse", "ashby", "workable", "lever") and not any("verified company" in p for p in positives):
         score += 8
         positives.append(f"Sourced directly from a company {source.title()} ATS board.")
 

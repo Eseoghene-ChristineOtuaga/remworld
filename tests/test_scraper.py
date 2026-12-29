@@ -506,6 +506,55 @@ def test_parse_nodesk_rss() -> None:
     assert job["company"] == "Buffer"
 
 
+def test_fetch_workable(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = {"jobs": [{
+        "id": "wk-101",
+        "title": "Senior Backend Engineer",
+        "company": {"title": "Xenon7"},
+        "employmentType": "Full-time",
+        "department": "Engineering",
+        "locations": ["TELECOMMUTE", "London, United Kingdom"],
+        "created": "2026-12-28T10:00:00Z",
+        "url": "https://jobs.workable.com/view/abc/remote-backend-engineer",
+        "description": "<p>Build distributed APIs in Python.</p>",
+    }]}
+    _patch_json(monkeypatch, payload)
+    jobs = scraper.fetch_workable()
+    assert len(jobs) == 1  # deduplicated across WORKABLE_QUERIES
+    assert jobs[0]["job_id"] == "workable_wk-101"
+    assert jobs[0]["company"] == "Xenon7"
+    assert jobs[0]["location"] == "Remote (London, United Kingdom)"
+    assert jobs[0]["trust_score"] >= 85
+
+
+def test_fetch_lever_company_remote_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = [
+        {
+            "id": "lv-1",
+            "text": "Staff Data Engineer",
+            "categories": {"department": "Data", "team": "Platform", "commitment": "Full-time", "location": "Remote"},
+            "workplaceType": "remote",
+            "createdAt": 1798156800000,
+            "hostedUrl": "https://jobs.lever.co/ro/lv-1",
+            "descriptionPlain": "Scale analytics pipelines.",
+        },
+        {
+            "id": "lv-2",
+            "text": "Office Coordinator",
+            "categories": {"location": "New York, NY"},
+            "workplaceType": "onsite",
+            "hostedUrl": "https://jobs.lever.co/ro/lv-2",
+        },
+    ]
+    _patch_json(monkeypatch, payload)
+    jobs = scraper.fetch_lever_company("ro", remote_only=True)
+    assert [j["job_id"] for j in jobs] == ["lever_ro_lv-1"]
+    assert jobs[0]["source"] == "lever"
+    assert jobs[0]["company"] == "Ro"
+    assert jobs[0]["posted_at"] == "2026-12-25T00:00:00+00:00"
+    assert jobs[0]["trust_score"] >= 85
+
+
 # ------------------------------------------------------------------ filter
 
 @pytest.mark.parametrize("title,expected", [
@@ -514,6 +563,14 @@ def test_parse_nodesk_rss() -> None:
     ("Graduate Internship Programme", True),
     ("AI Researcher", True),
     ("Data Analyst", True),
+    ("Product Designer", True),
+    ("Senior Product Manager", True),
+    ("Technical Writer", True),
+    ("Growth Marketing Manager", True),
+    ("Customer Success Manager", True),
+    ("Finance & Operations Lead", True),
+    ("Technical Recruiter", True),
+    ("QA Automation Tester", True),
     ("Account Executive", False),
     ("Maintenance Technician", False),    # 'ai' must not match inside words
     ("International Sales Lead", False),  # 'intern' must not match 'international'

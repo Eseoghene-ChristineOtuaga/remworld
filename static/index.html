@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description"
-    content="remWorld — remote and local tech jobs for everyone across 17 global and regional job boards, with built-in Scam & Trust Shield." />
+    content="remWorld — remote and local tech jobs for everyone across 19 global and regional job boards, with built-in Scam & Trust Shield." />
   <title>remWorld — remote jobs for Everyone</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -440,16 +440,55 @@
       transform: translateY(-1px);
     }
 
+    @keyframes hintWiggleExpand {
+      0%, 72%, 100% { transform: scale(1) rotate(0deg); }
+      78% { transform: scale(1.07) rotate(-3deg); }
+      84% { transform: scale(1.1) rotate(3deg); }
+      90% { transform: scale(1.06) rotate(-2deg); }
+      95% { transform: scale(1.02) rotate(1deg); }
+    }
+
+    #toggle-filters.has-hint {
+      animation: hintWiggleExpand 3.4s ease-in-out infinite;
+    }
+
+    .filter-hint-top {
+      max-width: 680px;
+      margin: 0 auto 4px;
+      padding-right: 156px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 6px;
+      color: var(--muted);
+      opacity: 0.8;
+      pointer-events: none;
+      transition: opacity 260ms ease, max-height 260ms ease, margin 260ms ease;
+      max-height: 36px;
+      overflow: hidden;
+    }
+
+    .filter-hint-top.is-dismissed {
+      opacity: 0;
+      max-height: 0;
+      margin-bottom: 0;
+    }
+
+    .filter-hint-top .filter-hint-text {
+      padding-top: 0;
+      padding-bottom: 8px;
+    }
+
     .filter-hint {
       max-width: 680px;
       margin: 6px auto 0;
-      padding-right: 122px;
+      padding-right: 156px;
       display: flex;
       align-items: flex-start;
       justify-content: flex-end;
       gap: 6px;
       color: var(--muted);
-      opacity: 0.76;
+      opacity: 0.78;
       pointer-events: none;
       transition: opacity 260ms ease, max-height 260ms ease, margin 260ms ease;
       max-height: 44px;
@@ -474,11 +513,26 @@
       height: 30px;
       flex-shrink: 0;
       overflow: visible;
+      transform-origin: center;
+      animation: hintWiggleExpand 3.4s ease-in-out infinite;
+    }
+
+    .filter-panel-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     }
 
     @media (max-width: 600px) {
+      .filter-hint-top {
+        padding-right: 108px;
+      }
       .filter-hint {
-        padding-right: 78px;
+        padding-right: 108px;
       }
       .filter-hint-text {
         font-size: 11.5px;
@@ -1535,7 +1589,9 @@
       .hero-wordmark .l,
       .f,
       .f>div,
-      .typed-cursor {
+      .typed-cursor,
+      .filter-hint-svg,
+      #toggle-filters.has-hint {
         animation: none !important;
       }
 
@@ -1614,6 +1670,14 @@
             <span id="typed-text"></span><span class="typed-cursor" aria-hidden="true">|</span>
           </p>
 
+          <!-- Top hand-drawn filter cue -->
+          <div id="filter-hint-top" class="filter-hint-top" aria-hidden="true">
+            <svg class="filter-hint-svg" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6 C 14 4, 22 9, 20 16 C 18 22, 27 23, 32 18 C 36 15, 40 20, 41 28" />
+              <path d="M36 24.5 L 41 28.5 L 44.5 23.5" />
+            </svg>
+          </div>
+
           <!-- Search bar -->
           <form id="search-form" class="search-bar" role="search">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1621,9 +1685,9 @@
               <circle cx="11" cy="11" r="7"></circle>
               <path d="M16 16l5 5"></path>
             </svg>
-            <input id="filter-q" type="search" aria-label="Search remote jobs" placeholder="Job title, skill or company"
+            <input id="filter-q" type="search" aria-label="Search remote jobs" placeholder="job title, skill or company"
               autocomplete="off" />
-            <button id="toggle-filters" type="button" class="pill-btn" aria-label="Filters" aria-expanded="false"
+            <button id="toggle-filters" type="button" class="pill-btn has-hint" aria-label="Filters" aria-expanded="false"
               style="padding:0;">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="1.8">
@@ -1636,7 +1700,7 @@
                 jobs</span></button>
           </form>
 
-          <!-- Subtle hand-drawn filter hint -->
+          <!-- Bottom hand-drawn filter cue -->
           <div id="filter-hint" class="filter-hint" aria-hidden="true">
             <span class="filter-hint-text">filter for Africa-friendly &amp; more</span>
             <svg class="filter-hint-svg" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
@@ -1653,6 +1717,10 @@
           <section id="filter-panel" class="filter-panel hidden" aria-label="Filters">
             <div id="filter-grid" class="filter-grid"></div>
             <div id="chips-row" class="chips-row"></div>
+            <div class="filter-panel-foot">
+              <button id="clear-filters-btn" type="button" class="pill-btn" style="height:40px; font-size:13.5px;">Reset</button>
+              <button id="apply-filters-btn" type="button" class="pill-btn pill-btn-solid" style="height:40px; font-size:13.5px;">Apply filters</button>
+            </div>
           </section>
         </div>
       </div>
@@ -1661,7 +1729,7 @@
       <div class="roles-head">
         <div>
           <h2 id="roles-heading" class="roles-title">Fresh roles</h2>
-          <p id="roles-meta" class="roles-meta">Loading live roles across 17 boards...</p>
+          <p id="roles-meta" class="roles-meta">Loading live roles across 19 boards...</p>
           <p id="local-disclaimer" class="local-disclaimer hidden">
             Note: Most African regional roles are hybrid or require on-site presence — we still include them here just
             in case they fit your search.
@@ -2062,7 +2130,8 @@
       "www.brightermonday.co.ke", "remotive.com", "globaljoblist.com",
       "www.hotnigerianjobs.com", "weworkremotely.com", "himalayas.app",
       "www.workingnomads.com", "workingnomads.com", "jobspresso.co",
-      "landing.jobs", "nodesk.co",
+      "landing.jobs", "nodesk.co", "jobs.workable.com", "apply.workable.com",
+      "jobs.lever.co",
     ]);
 
     function getCompanyFaviconUrl(rawUrl) {
@@ -2152,6 +2221,8 @@
       opentrain: "OpenTrain AI",
       greenhouse: "Greenhouse",
       ashby: "Ashby",
+      workable: "Workable",
+      lever: "Lever",
       myjobmag: "MyJobMag Nigeria",
       jobberman: "Jobberman (NG/GH)",
       brightermonday: "BrighterMonday Kenya",
@@ -2171,16 +2242,27 @@
         key: "role", label: "Role", tint: "#ff7a1a",
         options: [
           { label: "All roles", value: "" },
-          { label: "Python", value: "Python" },
-          { label: "Backend", value: "Backend" },
-          { label: "Frontend", value: "Frontend" },
-          { label: "Developer", value: "Developer" },
-          { label: "Engineer", value: "Engineer" },
-          { label: "Data", value: "Data" },
-          { label: "AI", value: "AI" },
-          { label: "Cloud", value: "Cloud" },
-          { label: "Security", value: "Security" },
-          { label: "Analyst", value: "Analyst" },
+          { label: "Software Engineer", value: "engineer" },
+          { label: "Frontend", value: "frontend" },
+          { label: "Backend", value: "backend" },
+          { label: "Full Stack", value: "fullstack" },
+          { label: "Mobile Dev", value: "mobile" },
+          { label: "Python", value: "python" },
+          { label: "Data & Analytics", value: "data" },
+          { label: "AI & ML", value: "ai" },
+          { label: "DevOps & Cloud", value: "devops" },
+          { label: "Cybersecurity", value: "security" },
+          { label: "QA & Testing", value: "qa" },
+          { label: "UI/UX & Design", value: "design" },
+          { label: "Product Manager", value: "product" },
+          { label: "Project & Scrum", value: "project" },
+          { label: "Marketing & Growth", value: "marketing" },
+          { label: "Content & Writing", value: "content" },
+          { label: "Customer Support", value: "support" },
+          { label: "Operations", value: "operations" },
+          { label: "Finance & Accounting", value: "finance" },
+          { label: "HR & Recruiting", value: "hr" },
+          { label: "Virtual Assistant", value: "assistant" },
         ],
       },
       {
@@ -2239,6 +2321,8 @@
           { label: "OpenTrain AI", value: "opentrain" },
           { label: "Greenhouse", value: "greenhouse" },
           { label: "Ashby", value: "ashby" },
+          { label: "Workable", value: "workable" },
+          { label: "Lever", value: "lever" },
           { label: "Jobberman (NG/GH)", value: "jobberman" },
           { label: "BrighterMonday Kenya", value: "brightermonday" },
           { label: "MyJobMag Nigeria", value: "myjobmag" },
@@ -2302,8 +2386,11 @@
     const locSelect = document.getElementById("filter-location");
     const sourceSelect = document.getElementById("filter-source");
     const toggleFiltersBtn = document.getElementById("toggle-filters");
+    const filterHintTopEl = document.getElementById("filter-hint-top");
     const filterHintEl = document.getElementById("filter-hint");
     const filterPanel = document.getElementById("filter-panel");
+    const applyFiltersBtn = document.getElementById("apply-filters-btn");
+    const clearFiltersBtn = document.getElementById("clear-filters-btn");
     const filterGrid = document.getElementById("filter-grid");
     const chipsRow = document.getElementById("chips-row");
 
@@ -2537,22 +2624,48 @@
     });
 
     const FILTER_HINT_SEEN_KEY = "remworld-filter-hint-seen";
+    function dismissFilterHints() {
+      if (filterHintTopEl) filterHintTopEl.classList.add("is-dismissed");
+      if (filterHintEl) filterHintEl.classList.add("is-dismissed");
+      toggleFiltersBtn.classList.remove("has-hint");
+      try { localStorage.setItem(FILTER_HINT_SEEN_KEY, "1"); } catch (_) { }
+    }
     try {
-      if (filterHintEl && localStorage.getItem(FILTER_HINT_SEEN_KEY) === "1") {
-        filterHintEl.classList.add("is-dismissed");
+      if (localStorage.getItem(FILTER_HINT_SEEN_KEY) === "1") {
+        if (filterHintTopEl) filterHintTopEl.classList.add("is-dismissed");
+        if (filterHintEl) filterHintEl.classList.add("is-dismissed");
+        toggleFiltersBtn.classList.remove("has-hint");
       }
     } catch (_) { }
 
-    toggleFiltersBtn.addEventListener("click", () => {
-      const isOpen = filterPanel.classList.toggle("hidden") === false;
+    function setFilterPanelOpen(isOpen) {
+      filterPanel.classList.toggle("hidden", !isOpen);
       heroEl.classList.toggle("filters-open", isOpen);
       toggleFiltersBtn.setAttribute("aria-expanded", String(isOpen));
       toggleFiltersBtn.classList.toggle("is-active", isOpen);
-      if (filterHintEl) {
-        filterHintEl.classList.add("is-dismissed");
-        try { localStorage.setItem(FILTER_HINT_SEEN_KEY, "1"); } catch (_) { }
-      }
+      if (isOpen) dismissFilterHints();
+      else closeAllDrops();
+    }
+
+    toggleFiltersBtn.addEventListener("click", () => {
+      setFilterPanelOpen(filterPanel.classList.contains("hidden"));
     });
+
+    if (applyFiltersBtn) {
+      applyFiltersBtn.addEventListener("click", () => {
+        setFilterPanelOpen(false);
+        refreshCurrentView();
+        showToast(`Filters applied — ${currentJobs.length} ${currentJobs.length === 1 ? "role" : "roles"}`);
+        rolesHeading.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    if (clearFiltersBtn) {
+      clearFiltersBtn.addEventListener("click", () => {
+        setFilterPanelOpen(false);
+        resetAllFilters();
+      });
+    }
 
     /* Fetch, filter, sort, and render job cards */
     const TAG_ACRONYMS = {
@@ -2603,13 +2716,36 @@
       let list = jobs;
 
       if (filterState.role) {
-        const rx = new RegExp(`\\b${filterState.role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+        const roleMap = {
+          engineer: /\b(?:software|engineer|developer|swe|programmer)\b/i,
+          frontend: /\b(?:front[\s-]?end|react|vue|angular|css|ui\s+dev)\b/i,
+          backend: /\b(?:back[\s-]?end|api|node|golang|java|ruby|django|fastapi)\b/i,
+          fullstack: /\b(?:full[\s-]?stack)\b/i,
+          mobile: /\b(?:mobile|ios|android|flutter|react\s+native|swift|kotlin)\b/i,
+          python: /\bpython\b/i,
+          data: /\b(?:data|analytics|analyst|scientist|bi|etl|sql)\b/i,
+          ai: /\b(?:ai|ml|machine\s+learning|llm|deep\s+learning|nlp|generative)\b/i,
+          devops: /\b(?:devops|cloud|sre|infrastructure|kubernetes|aws|gcp|azure|terraform)\b/i,
+          security: /\b(?:security|cybersecurity|infosec|appsec|secops|soc)\b/i,
+          qa: /\b(?:qa|quality\s+assurance|tester|testing|sdet|automation\s+test)\b/i,
+          design: /\b(?:design|designer|ui|ux|graphic|creative|brand|motion|video\s+editor|illustrator|figma)\b/i,
+          product: /\b(?:product\s+manager|product\s+lead|product\s+owner|head\s+of\s+product)\b/i,
+          project: /\b(?:project\s+manager|program\s+manager|scrum|agile|delivery\s+manager)\b/i,
+          marketing: /\b(?:marketing|growth|seo|sem|paid\s+media|social\s+media|demand\s+gen|performance)\b/i,
+          content: /\b(?:content|writer|copywriter|editor|editorial|technical\s+writer|community)\b/i,
+          support: /\b(?:customer\s+support|customer\s+success|technical\s+support|support\s+specialist|help\s+desk)\b/i,
+          operations: /\b(?:operations|ops|business\s+operations|revops|chief\s+of\s+staff)\b/i,
+          finance: /\b(?:finance|financial|accountant|accounting|bookkeeper|payroll|controller)\b/i,
+          hr: /\b(?:hr|human\s+resources|recruiter|recruiting|talent|people\s+ops|people\s+partner)\b/i,
+          assistant: /\b(?:virtual\s+assistant|executive\s+assistant|admin\s+assistant|administrative)\b/i,
+        };
+        const rx = roleMap[filterState.role] || new RegExp(`\\b${filterState.role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
         list = list.filter((j) => rx.test(`${j.title || ""} ${j.tags || ""}`));
       }
 
       if (filterState.level) {
         const lvlMap = {
-          entry: /\b(?:entry[\s-]?level|graduate|junior|intern|trainee)\b/i,
+          entry: /\b(?:entry[\s-]?level|graduate|junior|jr\.?|intern|internship|trainee|associate)\b/i,
           junior: /\b(?:junior|jr\.?|associate)\b/i,
           graduate: /\b(?:graduate|grad|trainee)\b/i,
           intern: /\b(?:intern|internship)\b/i,
@@ -2701,7 +2837,7 @@
       if (eligText) badges.push(`<span class="meta-outline-pill">${escapeHtml(eligText)}</span>`);
       if (empType) badges.push(`<span class="meta-outline-pill">${escapeHtml(empType)}</span>`);
       if (job.salary) badges.push(`<span class="meta-outline-pill salary-pill">${escapeHtml(job.salary)}</span>`);
-      if (status) badges.push(`<span class="meta-outline-pill" style="font-weight:700; text-transform:capitalize;">${escapeHtml(status)}</span>`);
+      if (status) badges.push(`<span class="meta-outline-pill" data-status-pill="true" style="font-weight:700; text-transform:capitalize;">${escapeHtml(status)}</span>`);
 
       const seenTags = new Set();
       const tags = [];
@@ -3089,12 +3225,49 @@
       try { localStorage.setItem(NOTES_KEY, JSON.stringify(jobNotes)); } catch (_) { }
     });
 
+    function syncCardSavedDom(jobId) {
+      if (savedViewActive) {
+        renderSavedView();
+        return;
+      }
+      const card = grid.querySelector(`.job-card[data-job-id="${CSS.escape(jobId)}"]`);
+      if (!card) return;
+      const status = getJobStatus(jobId);
+      const isSaved = Boolean(status);
+      const btn = card.querySelector("[data-save-id]");
+      if (btn) {
+        btn.setAttribute("aria-pressed", isSaved ? "true" : "false");
+        btn.setAttribute("aria-label", isSaved ? "Remove saved job" : "Save job");
+        const svg = btn.querySelector("svg");
+        if (svg) svg.setAttribute("fill", isSaved ? "currentColor" : "none");
+      }
+      const badgeRow = card.querySelector(".badge-row");
+      if (badgeRow) {
+        const existing = badgeRow.querySelector('[data-status-pill="true"]');
+        if (status) {
+          if (existing) {
+            existing.textContent = status;
+          } else {
+            const pill = document.createElement("span");
+            pill.className = "meta-outline-pill";
+            pill.dataset.statusPill = "true";
+            pill.style.fontWeight = "700";
+            pill.style.textTransform = "capitalize";
+            pill.textContent = status;
+            badgeRow.appendChild(pill);
+          }
+        } else if (existing) {
+          existing.remove();
+        }
+      }
+    }
+
     drawerStatusBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!activeDrawerJob) return;
         setJobStatus(activeDrawerJob, btn.dataset.setStatus);
         syncDrawerTrackerButtons(activeDrawerJob.job_id);
-        renderCurrentClientView();
+        syncCardSavedDom(activeDrawerJob.job_id);
       });
     });
 
@@ -3247,11 +3420,11 @@
         const prev = getJobStatus(id);
         const next = prev ? "" : "saved";
         setJobStatus(job, next);
+        syncCardSavedDom(id);
         showToast(next ? `Saved "${job.title}"` : `Removed "${job.title}"`, {
           undoLabel: "Undo",
-          onUndo: () => { setJobStatus(job, prev); renderCurrentClientView(); },
+          onUndo: () => { setJobStatus(job, prev); syncCardSavedDom(id); },
         });
-        renderCurrentClientView();
         return;
       }
       if (e.target.closest('[data-stop-drawer="true"]')) return;

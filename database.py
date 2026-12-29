@@ -36,6 +36,8 @@ VALID_SOURCES: tuple[str, ...] = (
     "jobspresso",
     "landingjobs",
     "nodesk",
+    "workable",
+    "lever",
 )
 
 JOB_FIELDS: tuple[str, ...] = (
