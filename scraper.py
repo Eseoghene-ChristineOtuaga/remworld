@@ -1008,7 +1008,9 @@ def fetch_workable() -> list[dict[str, Any]]:
     """Workable public remote job board JSON API across tech queries."""
     seen_ids: set[str] = set()
     jobs: list[dict[str, Any]] = []
-    for query in WORKABLE_QUERIES:
+    for idx, query in enumerate(WORKABLE_QUERIES):
+        if idx:
+            time.sleep(0.7)
         data = http_get_json(WORKABLE_URL, params={"workplace": "remote", "query": query})
         if not isinstance(data, dict):
             continue

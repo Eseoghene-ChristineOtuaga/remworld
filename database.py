@@ -320,7 +320,7 @@ def get_oldest_jobs_for_liveness(
                     (valid, int(limit)),
                 )
                 return [
-                    {"job_id": r[0], "url": r[1], "source": r[2]}
+                    {"job_id": r["job_id"], "url": r["url"], "source": r["source"]}
                     for r in cur.fetchall()
                 ]
 
