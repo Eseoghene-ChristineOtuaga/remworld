@@ -106,3 +106,63 @@ def test_fake_linkedin_lookalike_and_404_flagged(monkeypatch) -> None:
     blocked_link = scam_detector.analyze_submission(url="https://www.linkedin.com/jobs/view/12345")
     assert blocked_link["verdict"] == "caution"
     assert blocked_link["trust_score"] <= 58
+
+
+def test_trained_emscad_model_artifact_loaded_with_strong_metrics() -> None:
+    """Verify real EMSCAD-trained weights load cleanly and meet quality thresholds."""
+    info = scam_detector.get_model_info()
+    assert scam_detector._MODEL.loaded is True
+    assert info["model_type"] == "tfidf_logistic_regression"
+    assert info["vocab_size"] >= 3000
+    assert info["dataset"]["emscad_total"] == 17880
+    metrics = info["metrics_heldout_emscad"]
+    assert metrics["roc_auc"] >= 0.95
+    assert metrics["precision"] >= 0.85
+    assert metrics["f1"] >= 0.80
+
+
+def test_modern_scams_and_diverse_legit_roles() -> None:
+    """Verify trained model separates modern crypto/advance-fee scams from diverse real roles."""
+    crypto_scam = scam_detector.analyze_job(
+        title="Remote App Rating Task Worker",
+        company="VIP Crypto Tasks",
+        summary=(
+            "Earn 300 USD daily rating apps! Deposit a small amount of USDT to unlock "
+            "instant payout commission via our Telegram channel. No experience needed."
+        ),
+        url="https://t.me/vip_tasks_payout",
+    )
+    assert crypto_scam["verdict"] == "suspicious"
+    assert crypto_scam["ml_probability"] >= 0.50
+
+    legit_design = scam_detector.analyze_job(
+        title="Senior Product Designer",
+        company="Figma",
+        summary=(
+            "Partner with product managers and engineers to design workflows, maintain "
+            "our design system, run usability tests, and ship accessible web experiences."
+        ),
+        url="https://boards.greenhouse.io/figma/jobs/554433",
+        source="greenhouse",
+    )
+    assert legit_design["verdict"] == "verified"
+    assert legit_design["ml_probability"] < 0.30
+
+
+def test_real_world_subdomain_phishing_flagged() -> None:
+    """Subdomain brand impersonation on .eu.cc + account restriction phishing must score suspicious."""
+    res = scam_detector.analyze_job(
+        title="UBA Account Alert",
+        company="UBA",
+        summary=(
+            "UBA: We detected an unusual transaction on your account. "
+            "Please verify your identity to avoid having your account restricted."
+        ),
+        url="https://uba.grouphelp.eu.cc/nigeria/",
+    )
+    assert res["verdict"] == "suspicious"
+    assert res["trust_score"] <= 20
+    assert any("impersonation" in f.lower() for f in res["flags"])
+    assert any(".eu.cc" in f.lower() or "high-risk" in f.lower() for f in res["flags"])
+
+

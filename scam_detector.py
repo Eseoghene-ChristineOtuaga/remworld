@@ -1,20 +1,24 @@
 """Scam & Trust Shield for RemWorld.
 
 Combines:
-1. A lightweight Multinomial Naive Bayes text classifier (trained on curated
-   legitimate vs. fraudulent job-posting patterns inspired by the EMSCAD fake
-   job dataset + African/Nigerian advance-fee & off-platform scam patterns).
+1. A zero-runtime-dependency TF-IDF + L2-regularized Logistic Regression
+   classifier trained via `train_scam_model.py` on the public EMSCAD dataset
+   (17,880 real & fraudulent job postings) plus modern remote-tech and
+   African/Nigerian advance-fee & off-platform scam patterns.
 2. Explainable red-flag & positive-trust heuristics (payment/fee requests,
    WhatsApp/Telegram/Gmail recruiters, unrealistic daily earnings, URL
-   shorteners/forms, verified ATS domains).
+   shorteners/forms, verified ATS domains, brand-impersonation checks).
 3. SSRF-safe URL inspection so users can paste any job link or raw text.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+import html
 import ipaddress
+import json
 import math
+from pathlib import Path
 import re
 import socket
 from typing import Any
@@ -25,11 +29,12 @@ from bs4 import BeautifulSoup
 
 HTTP_TIMEOUT: int = 15
 HEADERS: dict[str, str] = {
-    "User-Agent": "RemWorldTrustShield/1.0 (open-source tech job aggregator for African developers)",
+    "User-Agent": "RemWorldTrustShield/1.0 (open-source tech job aggregator)",
 }
+MODEL_WEIGHTS_PATH = Path(__file__).parent / "scam_model_weights.json"
 
 # ---------------------------------------------------------------------------
-# 1. Lightweight Multinomial Naive Bayes Text Model (Zero external ML deps)
+# 1. Trained TF-IDF + L2 Logistic Regression Model (Zero external ML deps)
 # ---------------------------------------------------------------------------
 
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9+#.-]{2,}")
@@ -38,97 +43,89 @@ _STOPWORDS: frozenset[str] = frozenset({
     "the", "and", "for", "with", "that", "this", "from", "your", "you", "are",
     "our", "will", "have", "has", "not", "all", "can", "who", "what", "when",
     "where", "how", "more", "about", "into", "over", "before", "after", "via",
-    "work", "working", "job", "jobs", "role", "position", "apply", "company",
-    "team", "remote", "experience", "skills", "manager", "email", "account",
-    "check", "online", "address", "send", "contact", "form", "office", "hours",
-    "day", "home", "new", "get", "make", "use", "using", "based", "across",
-    "including", "years", "strong", "ability", "support", "business", "help",
-    "people", "world", "global", "customers", "solutions", "systems", "services",
-    "platform", "product", "build", "building", "design", "develop", "development",
-    "manage", "management", "lead", "leading", "data", "time", "high", "level",
-    "full", "part", "per", "need", "needed", "required", "requirements", "entry",
-    "hiring", "limited", "small", "simple", "higher", "complete", "shortlisted",
+    "their", "they", "them", "been", "being", "was", "were", "but", "also",
+    "such", "other", "than", "then", "its", "out", "any", "each", "very",
+    "most", "just", "should", "would", "could", "may", "must", "only", "both",
+    "through", "during", "within", "without", "between", "under", "above",
 })
-
-_LEGIT_TRAINING_DOCS: tuple[str, ...] = (
-    "senior backend engineer python django postgresql kubernetes aws engineering code review pull requests",
-    "software engineer frontend react typescript graphql design system accessibility unit testing pipeline",
-    "data analyst sql dbt snowflake tableau dashboards intelligence stakeholders metrics",
-    "cloud security engineer terraform iam incident response soc2 compliance vulnerability linux",
-    "junior fullstack developer nodejs express mongodb git agile sprint mentoring competitive salary benefits",
-    "machine learning engineer pytorch transformers nlp evaluation pipelines production inference latency",
-    "devops site reliability engineer observability prometheus grafana docker helm distributed microservices",
-    "product manager roadmap discovery user research engineering collaboration quarterly okrs",
-    "mobile developer flutter dart ios android rest apis app store play store testing",
-    "technical support engineer troubleshooting customer tickets api debugging emea timezone documentation",
-    "graduate software engineering internship computer science fundamentals algorithms mentorship stipend lagos nigeria",
-    "staff infrastructure engineer golang rust networking microservices availability distributed storage",
-    "enterprise saas architecture scalability cloudflare stripe gitlab moniepoint paystack equity pension",
-)
-
-_SCAM_TRAINING_DOCS: tuple[str, ...] = (
-    "earn 500 dollars daily instant payout whatsapp recruiter scam",
-    "urgent clerk guaranteed weekly income telegram channel payout",
-    "registration fee training fee processing fee activate onboarding bank details bvn nin",
-    "congratulations gmail yahoo hotmail whatsapp immediately",
-    "easy typing 2000 usd weekly no interview buy starter laptop equipment vendor",
-    "crypto usdt task app ratings deposit funds unlock commission payout",
-    "google form processing fee background certificate screening fee",
-    "passive income guaranteed 100 percent telegram dm activation code",
-    "cashapp zelle western union forward payment purchase gift cards supplies",
-    "recruitment agent pay 15000 naira screening fee interview venue",
-)
 
 
 def _extract_features(text: str) -> list[str]:
-    """Extract informative unigrams and bigrams (stopwords removed)."""
-    tokens = [t for t in _TOKEN_RE.findall((text or "").lower()) if t not in _STOPWORDS]
+    """Extract clean informative unigrams and bigrams (matches train_scam_model.py)."""
+    raw = html.unescape(text or "").lower()
+    tokens: list[str] = []
+    for match in _TOKEN_RE.findall(raw):
+        tok = match.strip(".-")
+        if len(tok) >= 3 and tok not in _STOPWORDS and not tok.isdigit():
+            tokens.append(tok)
+    if len(tokens) <= 1:
+        return tokens
     bigrams = [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
     return tokens + bigrams
 
 
-class _NaiveBayesScamModel:
-    """Length-normalized Multinomial Naive Bayes classifier with Laplace smoothing."""
+class _TrainedLogisticScamModel:
+    """Pure-Python inference for the TF-IDF + L2 Logistic Regression model."""
 
-    def __init__(
-        self,
-        legit_docs: tuple[str, ...],
-        scam_docs: tuple[str, ...],
-    ) -> None:
-        self.legit_counts: Counter[str] = Counter()
-        self.scam_counts: Counter[str] = Counter()
-        for doc in legit_docs:
-            self.legit_counts.update(_extract_features(doc))
-        for doc in scam_docs:
-            self.scam_counts.update(_extract_features(doc))
+    def __init__(self, weights_path: Path = MODEL_WEIGHTS_PATH) -> None:
+        self.features: dict[str, tuple[float, float]] = {}
+        self.bias: float = -3.0
+        self.threshold: float = 0.43
+        self.metadata: dict[str, Any] = {}
+        self.loaded: bool = False
 
-        self.vocab = set(self.legit_counts) | set(self.scam_counts)
-        self.vocab_size = max(1, len(self.vocab))
-        self.legit_total = sum(self.legit_counts.values())
-        self.scam_total = sum(self.scam_counts.values())
-        # Conservative prior (most scraped listings are legitimate)
-        self.log_prior_odds = math.log(0.18 / 0.82)
+        if weights_path.exists():
+            data = json.loads(weights_path.read_text(encoding="utf-8"))
+            self.bias = float(data.get("bias", -3.0))
+            self.threshold = float(data.get("decision_threshold", 0.43))
+            self.features = {
+                term: (float(vals[0]), float(vals[1]))
+                for term, vals in (data.get("features") or {}).items()
+            }
+            self.metadata = {
+                "model_type": data.get("model_type"),
+                "version": data.get("version"),
+                "trained_at": data.get("trained_at"),
+                "dataset": data.get("dataset"),
+                "metrics_heldout_emscad": data.get("metrics_heldout_emscad"),
+                "vocab_size": len(self.features),
+            }
+            self.loaded = True
 
     def predict_scam_probability(self, text: str) -> float:
         """Return calibrated scam probability in [0.0, 1.0]."""
-        feats = [f for f in _extract_features(text) if f in self.vocab]
-        if not feats:
+        if not self.loaded or not (text or "").strip():
             return 0.12
 
-        # Use unique matched features with sqrt length-normalization to prevent long-doc saturation
-        unique_feats = list(dict.fromkeys(feats))
-        ll_ratio = 0.0
-        for feat in unique_feats:
-            p_scam = (self.scam_counts[feat] + 1.0) / (self.scam_total + self.vocab_size)
-            p_legit = (self.legit_counts[feat] + 1.0) / (self.legit_total + self.vocab_size)
-            ll_ratio += math.log(p_scam / p_legit)
+        tokens = _extract_features(text)
+        tf: Counter[str] = Counter()
+        for tok in tokens:
+            if tok in self.features:
+                tf[tok] += 1
 
-        norm_odds = self.log_prior_odds + (ll_ratio / math.sqrt(len(unique_feats))) * 1.4
-        diff = max(-20.0, min(20.0, norm_odds))
-        return round(1.0 / (1.0 + math.exp(-diff)), 4)
+        if not tf:
+            return 0.12
+
+        norm_sq = 0.0
+        tfidf_vals: list[tuple[float, float]] = []
+        for tok, count in tf.items():
+            idf, weight = self.features[tok]
+            val = (1.0 + math.log(count)) * idf
+            tfidf_vals.append((val, weight))
+            norm_sq += val * val
+
+        inv_norm = 1.0 / math.sqrt(norm_sq) if norm_sq > 0 else 1.0
+        z = self.bias + sum((val * inv_norm) * weight for val, weight in tfidf_vals)
+        z = max(-20.0, min(20.0, z))
+        return round(1.0 / (1.0 + math.exp(-z)), 4)
 
 
-_MODEL = _NaiveBayesScamModel(_LEGIT_TRAINING_DOCS, _SCAM_TRAINING_DOCS)
+_MODEL = _TrainedLogisticScamModel()
+
+
+def get_model_info() -> dict[str, Any]:
+    """Return metadata and held-out EMSCAD evaluation metrics for the active model."""
+    return dict(_MODEL.metadata)
 
 # ---------------------------------------------------------------------------
 # 2. Explainable Red-Flag & Positive Trust Signals
@@ -138,7 +135,6 @@ VERIFIED_ATS_HOSTS: tuple[str, ...] = (
     "greenhouse.io",
     "ashbyhq.com",
     "lever.co",
-    "ashbyhq.com",
     "workable.com",
     "workdayjobs.com",
     "myworkdayjobs.com",
@@ -204,6 +200,11 @@ HIGH_RISK_TLDS: tuple[str, ...] = (
     ".icu",
     ".work",
     ".loan",
+    ".cc",
+    ".eu.cc",
+    ".us.kg",
+    ".cfd",
+    ".sbs",
 )
 
 IMPERSONATED_BRANDS: dict[str, tuple[str, ...]] = {
@@ -223,6 +224,13 @@ IMPERSONATED_BRANDS: dict[str, tuple[str, ...]] = {
     "moniepoint": ("moniepoint.com",),
     "flutterwave": ("flutterwave.com",),
     "paystack": ("paystack.com",),
+    "uba": ("ubagroup.com",),
+    "gtbank": ("gtbank.com", "gtcoplc.com"),
+    "zenithbank": ("zenithbank.com",),
+    "accessbank": ("accessbankplc.com",),
+    "firstbank": ("firstbanknigeria.com",),
+    "opay": ("opayweb.com",),
+    "kuda": ("kuda.com",),
 }
 
 _RED_FLAG_RULES: tuple[tuple[re.Pattern[str], int, str], ...] = (
@@ -278,6 +286,16 @@ _RED_FLAG_RULES: tuple[tuple[re.Pattern[str], int, str], ...] = (
         ),
         28,
         "Contains unrealistic earnings or 'no experience / no interview / instant payout' hype.",
+    ),
+    (
+        re.compile(
+            r"\b(?:unusual\s+transaction|account\s+(?:will\s+be\s+)?(?:restricted|suspended|blocked|locked))\b"
+            r".{0,80}\b(?:verify\s+your\s+identity|confirm\s+your\s+account|click\s+here)\b"
+            r"|\bverify\s+your\s+identity\s+to\s+avoid\s+having\s+your\s+account\s+restricted\b",
+            re.IGNORECASE,
+        ),
+        38,
+        "Uses urgent account-restriction / identity-verification phishing language.",
     ),
 )
 
@@ -377,16 +395,16 @@ def analyze_job(
         score += 4
         positives.append("Includes concrete technical skills or engineering terminology.")
 
-    # 4. Blend ML Naive Bayes text probability
-    if ml_prob >= 0.80:
-        score -= 24
+    # 4. Blend trained TF-IDF + Logistic Regression text probability
+    if ml_prob >= 0.72:
+        score -= 26
         flags.append(f"AI text classifier flagged high scam-language similarity ({int(ml_prob * 100)}%).")
-    elif ml_prob >= 0.55:
-        score -= 12
+    elif ml_prob >= _MODEL.threshold:
+        score -= 14
         flags.append(f"AI text classifier detected elevated promotional/scam phrasing ({int(ml_prob * 100)}%).")
-    elif ml_prob <= 0.20 and len(combined_text) >= 40:
+    elif ml_prob <= 0.15 and len(combined_text) >= 40:
         score += 4
-        positives.append("Language matches legitimate technical job postings.")
+        positives.append("Language matches legitimate job postings.")
 
     trust_score = max(0, min(100, int(round(score))))
     if trust_score >= 75:
